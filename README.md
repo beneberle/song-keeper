@@ -6,7 +6,7 @@ There is no backend. Songs are stored as one JSON file per song under `data/`, a
 
 ## Status
 
-Pre-MVP. This repo currently holds:
+Pre-MVP. The Vite + React + TypeScript project is scaffolded with Vitest, and the app itself is not built yet. This repo currently holds:
 
 | Path | What it is |
 | --- | --- |
@@ -32,7 +32,7 @@ reference/
 
 ## Next steps
 
-1. **Scaffold** the Vite + React + TS project with Vitest, and set up the `npm test` and `npm run build` scripts.
+1. ~~**Scaffold** the Vite + React + TS project with Vitest.~~ Done.
 2. **Theory and model**: port `ROOTS`, chord parsing and transposing, `OPEN`/`BARRE_E`/`BARRE_A`/`bestVoicing`, slot and division rules, tab generation, `layoutRows` and migrations from the prototype. Add unit tests, including the chord shapes in `reference/prototype-export.json` as seeder fixtures (for example guitar D = `x x 0 2 3 2`, ukulele C = `0 0 0 3`).
 3. **Storage**: the `StorageAdapter` interface, a localStorage adapter, JSON written the same way every time (fixed key order, 2-space indent, trailing newline) and export/import (one song, a zip of all songs, merge by `id`).
 4. **Views**: Library, SongView (Chords, then Tablature, then Lyrics), ChordDiagram, TabBlock, Lyrics.
@@ -44,11 +44,15 @@ When the MVP is done, it should pass the acceptance checklist in `CLAUDE.md`. Id
 
 ## Development
 
-Not set up yet. After step 1:
+Requires Node 20.19+ or 22.12+, as Vite 8 does (developed on Node 24).
 
 ```bash
 npm install
-npm run dev
-npm test
-npm run build
+npm run dev         # start the dev server
+npm test            # run unit tests once (Vitest)
+npm run test:watch  # run tests in watch mode
+npm run lint        # oxlint
+npm run build       # type-check and build to dist/
 ```
+
+Unit tests sit next to the code as `src/**/*.test.ts`. Run `npm test` and `npm run build` before committing.
