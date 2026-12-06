@@ -1,0 +1,54 @@
+# Pocket Songbook
+
+A personal songbook for learning and playing songs on guitar and ukulele. Each song holds lyrics and a chord progression laid out in bars. From that, the app draws chord diagrams, generates tablature (arpeggio or strum) and shows lyrics with chords above the words. Transpose and capo are applied only when displaying, so stored songs keep their original chords.
+
+There is no backend. Songs are stored as one JSON file per song under `data/`, and Git is the source of truth, so edits show up as small, readable diffs.
+
+## Status
+
+Pre-MVP. This repo currently holds:
+
+| Path | What it is |
+| --- | --- |
+| `CLAUDE.md` | The MVP spec: stack, data model, rules to port and the acceptance checklist |
+| `reference/prototype.html` | A working single-file prototype. It defines how the app should behave; open it in a browser |
+| `reference/prototype-export.json` | An export from the prototype (one sample song plus the full seeded chord library). Use it as a fixture for migration and seeder tests |
+
+## Planned stack and layout
+
+Vite + React + TypeScript, Vitest for unit tests.
+
+```
+src/
+  theory/   chords, voicing seeder, tunings          (no React)
+  model/    types, migrations, bars, tab, layout     (no React)
+  storage/  StorageAdapter, localStorage, file export/import (no React)
+  ui/       Library, SongView, SongEditor, BarGrid, ChordLibrary, ...
+data/
+  songs/<slug>.json   one file per song, schema: 1
+  chords.json         custom and edited chord shapes only
+reference/
+```
+
+## Next steps
+
+1. **Scaffold** the Vite + React + TS project with Vitest, and set up the `npm test` and `npm run build` scripts.
+2. **Theory and model**: port `ROOTS`, chord parsing and transposing, `OPEN`/`BARRE_E`/`BARRE_A`/`bestVoicing`, slot and division rules, tab generation, `layoutRows` and migrations from the prototype. Add unit tests, including the chord shapes in `reference/prototype-export.json` as seeder fixtures (for example guitar D = `x x 0 2 3 2`, ukulele C = `0 0 0 3`).
+3. **Storage**: the `StorageAdapter` interface, a localStorage adapter, JSON written the same way every time (fixed key order, 2-space indent, trailing newline) and export/import (one song, a zip of all songs, merge by `id`).
+4. **Views**: Library, SongView (Chords, then Tablature, then Lyrics), ChordDiagram, TabBlock, Lyrics.
+5. **Editor**: SongEditor with the BarGrid, the diatonic chord palette and the lyric chord chips.
+6. **Chords screen**, print stylesheet and ChordPro export.
+7. **Polish**: keyboard access, dark mode, and layout checks at 400px and 1000px.
+
+When the MVP is done, it should pass the acceptance checklist in `CLAUDE.md`. Ideas left out of the MVP are listed in its Backlog.
+
+## Development
+
+Not set up yet. After step 1:
+
+```bash
+npm install
+npm run dev
+npm test
+npm run build
+```
