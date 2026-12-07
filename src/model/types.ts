@@ -1,0 +1,60 @@
+import type { Mode } from '../theory/keys.ts'
+import type { Instrument } from '../theory/tuning.ts'
+
+export type { Instrument } from '../theory/tuning.ts'
+export type { Mode } from '../theory/keys.ts'
+export type { ChordLibrary } from '../theory/seeder.ts'
+
+export type TimeSig = '4/4' | '3/4' | '2/4' | '6/8'
+export type Division = 'whole' | 'half' | 'quarter' | 'eighth'
+export type Pattern = 'arpeggio' | 'strum'
+
+export const SCHEMA = 1
+
+export interface Song {
+  schema: typeof SCHEMA
+  id: string
+  title: string
+  artist: string
+  /** 4 digits or ''. */
+  year: string
+  time: TimeSig
+  /** Authored key root, e.g. 'C', 'C#', 'Eb'. */
+  key: string
+  mode: Mode
+  /** 0..12 */
+  capo: number
+  /** -11..11 semitones. A view setting saved with the song. */
+  transpose: number
+  /** Last viewed instrument. */
+  instrument: Instrument
+  /** Show chord names above lyrics in the song view. */
+  lyricChords: boolean
+  tags: string[]
+  favorite: boolean
+  sections: Section[]
+  /** ms epoch, changed only when content changes. */
+  updated: number
+}
+
+export interface Section {
+  id: string
+  name: string
+  bars: Bar[]
+  /** ChordPro-style: "[G]word [Em]word". */
+  lyrics: string
+  pattern: Pattern
+  /** Hand-edited tab per instrument; null means generate it. */
+  tab: { guitar: Cols | null; ukulele: Cols | null }
+}
+
+/** One cell per eighth-note slot. Chord names as written (concert key). cells.length >= slotsOf(time). */
+export interface Bar {
+  div: Division
+  cells: string[]
+}
+
+/** Hand-edited tab: cols[step][stringTopToBottom] = '' | fret | 'x'. */
+export interface Cols {
+  cols: string[][]
+}

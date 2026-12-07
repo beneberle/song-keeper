@@ -33,7 +33,7 @@ reference/
 ## Next steps
 
 1. ~~**Scaffold** the Vite + React + TS project with Vitest.~~ Done.
-2. **Theory and model**: port `ROOTS`, chord parsing and transposing, `OPEN`/`BARRE_E`/`BARRE_A`/`bestVoicing`, slot and division rules, tab generation, `layoutRows` and migrations from the prototype. Add unit tests, including the chord shapes in `reference/prototype-export.json` as seeder fixtures (for example guitar D = `x x 0 2 3 2`, ukulele C = `0 0 0 3`).
+2. ~~**Theory and model**~~ Done: chord parsing and transposing, the voicing seeder (it matches the prototype's library exactly), keys and the diatonic palette, bar and division rules, chord placement, migrations, tab generation, lyric parsing and `layoutRows`, all with unit tests. Still to do: check the seeded dim shapes against a chord book (in the Backlog).
 3. **Storage**: the `StorageAdapter` interface, a localStorage adapter, JSON written the same way every time (fixed key order, 2-space indent, trailing newline) and export/import (one song, a zip of all songs, merge by `id`).
 4. **Views**: Library, SongView (Chords, then Tablature, then Lyrics), ChordDiagram, TabBlock, Lyrics.
 5. **Editor**: SongEditor with the BarGrid, the diatonic chord palette and the lyric chord chips.

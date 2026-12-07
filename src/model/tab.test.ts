@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest'
+import { seededLibrary } from '../theory/seeder.ts'
+import { LABELS, type Instrument } from '../theory/tuning.ts'
+import { newBar } from './bars.ts'
+import { barTab, initialHandTab, namesLine, playAt, sectionTab, tabLines, type ShapeLookup } from './tab.ts'
+import type { Bar, Section } from './types.ts'
+
+const lib = seededLibrary()
+const lookup =
+  (inst: Instrument): ShapeLookup =>
+  (key) =>
+    lib[inst][key] ?? null
+
+const whole = (chord: string, n = 8): Bar => {
+  const b = newBar(n)
+  b.cells[0] = chord
+  return b
+}
+
+const section = (bars: Bar[], pattern: Section['pattern'] = 'arpeggio'): Section => ({
+  id: 's',
+  name: 'Verse',
+  bars,
+  lyrics: '',
+  pattern,
+  tab: { guitar: null, ukulele: null },
+})
+
+describe('playAt', () => {
+  const G = [3, 2, 0, 0, 0, 3]
+  it('arpeggiates 0, m−3, m−2, m−1, m−2, m−3, m−2, m−1', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => playAt(G, k, 'arpeggio', 2)[0])).toEqual([0, 3, 4, 5, 4, 3, 4, 5, 0])
+  })
+
+  it('arpeggiates over sounding strings only', () => {
+    const D = [-1, -1, 0, 2, 3, 2]
+    expect([0, 1, 2, 3].map((k) => playAt(D, k, 'arpeggio', 2)[0])).toEqual([2, 3, 4, 5])
+  })
+
+  it('clamps the sequence for few strings', () => {
+    expect([0, 1, 2, 3].map((k) => playAt([-1, -1, -1, -1, 1, 0], k, 'arpeggio', 2)[0])).toEqual([4, 4, 4, 5])
+  })
+
+  it('strums all sounding strings every step', () => {
+    expect(playAt([-1, -1, 0, 2, 3, 2], 0, 'strum', 2)).toEqual([2, 3, 4, 5])
+    expect(playAt([-1, -1, 0, 2, 3, 2], 1, 'strum', 2)).toEqual([])
+    expect(playAt([0, 0, 0, 3], 3, 'strum', 3)).toEqual([0, 1, 2, 3])
+  })
+
+  it('plays nothing for an all-muted shape', () => {
+    expect(playAt([-1, -1, -1, -1], 0, 'strum', 2)).toEqual([])
+  })
+})
+
+describe('barTab', () => {
+  it('arpeggiates a whole G bar on guitar', () => {
+    const b = barTab(whole('G'), '4/4', 'arpeggio', 0, 'guitar', lookup('guitar'))
+    expect(b.names).toEqual(['G', '', '', '', '', '', '', ''])
+    expect(tabLines(b.cols, LABELS.guitar)).toEqual([
+      'e|----------3-----------3-|',
+      'B|-------0-----0-----0----|',
+      'G|----0-----------0-------|',
+      'D|------------------------|',
+      'A|------------------------|',
+      'E|-3----------------------|',
+    ])
+    expect(b.missing).toEqual([])
+  })
+
+  it('restarts the pattern at each chord and transposes', () => {
+    const bar: Bar = { div: 'half', cells: ['C', '', '', '', 'G', '', '', ''] }
+    const b = barTab(bar, '4/4', 'strum', 2, 'ukulele', lookup('ukulele'))
+    expect(b.names).toEqual(['D', '', '', '', 'A', '', '', ''])
+    expect(tabLines(b.cols, LABELS.ukulele)).toEqual([
+      'A|-0-----0-----0-----0----|',
+      'E|-2-----2-----0-----0----|',
+      'C|-2-----2-----1-----1----|',
+      'G|-2-----2-----2-----2----|',
+    ])
+  })
+
+  it('ignores chords in cells hidden by the division', () => {
+    const bar: Bar = { div: 'whole', cells: ['G', '', '', '', 'C', '', '', ''] }
+    expect(barTab(bar, '4/4', 'strum', 0, 'guitar', lookup('guitar')).names).toEqual(['G', '', '', '', '', '', '', ''])
+  })
+
+  it('reports chords without a shape and leaves their columns empty', () => {
+    const b = barTab(whole('Am7'), '4/4', 'strum', 0, 'guitar', lookup('guitar'))
+    expect(b.missing).toEqual(['Am7'])
+    expect(b.cols.flat().every((c) => c === '')).toBe(true)
+  })
+
+  it('strums 6/8 every three slots', () => {
+    const b = barTab(whole('E', 6), '6/8', 'strum', 0, 'guitar', lookup('guitar'))
+    expect(b.cols.map((c) => c.some(Boolean))).toEqual([true, false, false, true, false, false])
+  })
+})
+
+describe('sectionTab', () => {
+  it('skips trailing empty bars', () => {
+    const blocks = sectionTab(section([whole('G'), whole('C'), newBar(8)]), '4/4', 0, 'guitar', lookup('guitar'))
+    expect(blocks).toHaveLength(2)
+  })
+
+  it('uses hand-edited tab grouped into bars, ignoring transpose', () => {
+    const sec = section([whole('G')])
+    sec.tab.ukulele = { cols: Array.from({ length: 10 }, (_, i) => ['', '', '', String(i)]) }
+    const blocks = sectionTab(sec, '4/4', 5, 'ukulele', lookup('ukulele'))
+    expect(blocks).toHaveLength(2)
+    expect(blocks[0]).toMatchObject({ names: null, title: 'hand-edited' })
+    expect(blocks[0].cols[3][3]).toBe('3')
+    expect(blocks[1].cols).toHaveLength(8)
+    expect(blocks[1].cols[2]).toEqual(['', '', '', ''])
+  })
+})
+
+describe('initialHandTab', () => {
+  it('starts from the generated tab, or one empty bar', () => {
+    expect(initialHandTab(section([whole('G'), whole('C')]), '3/4', 'guitar', lookup('guitar'))).toHaveLength(12)
+    expect(initialHandTab(section([newBar(8)]), '4/4', 'ukulele', lookup('ukulele'))).toEqual(
+      Array.from({ length: 8 }, () => ['', '', '', '']),
+    )
+  })
+})
+
+describe('namesLine', () => {
+  it('aligns names to their fret column', () => {
+    expect(namesLine(['G', '', '', '', 'C', '', '', ''])).toBe('   G           C')
+  })
+
+  it('truncates a name before the next one', () => {
+    expect(namesLine(['Bbdim', 'Ab', '', ''])).toBe('   Bb Ab')
+  })
+})
+
+describe('tabLines', () => {
+  it('pads two-digit frets and muted marks', () => {
+    expect(tabLines([['10'], ['x']], ['e'])).toEqual(['e|-10-x-|'])
+  })
+})
