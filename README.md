@@ -35,7 +35,7 @@ reference/
 1. ~~**Scaffold** the Vite + React + TS project with Vitest.~~ Done.
 2. ~~**Theory and model**~~ Done: chord parsing and transposing, the voicing seeder (it matches the prototype's library exactly), keys and the diatonic palette, bar and division rules, chord placement, migrations, tab generation, lyric parsing and `layoutRows`, all with unit tests. Still to do: check the seeded dim shapes against a chord book (in the Backlog).
 3. ~~**Storage**~~ Done: the `StorageAdapter` interface, a localStorage adapter, song and chord files written the same way every time (`updated` changes only when content does), and export/import (one song, a zip of all songs, prototype exports, merge by `id`). The File System Access adapter is still a stretch goal.
-4. **Views**: Library, SongView (Chords, then Tablature, then Lyrics), ChordDiagram, TabBlock, Lyrics.
+4. ~~**Views**~~ Done: Library (search, tag and favorite filters, sample song on first run, export all as a zip, import files), SongView (Chords, then Tablature, then Lyrics, with instrument, transpose, capo and chords-in-lyrics controls, print and a song file download), ChordDiagram, TabBlock and Lyrics. The ChordPro export and the printable HTML page are part of step 6.
 5. **Editor**: SongEditor with the BarGrid, the diatonic chord palette and the lyric chord chips.
 6. **Chords screen**, print stylesheet and ChordPro export.
 7. **Polish**: keyboard access, dark mode, and layout checks at 400px and 1000px.

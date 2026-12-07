@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { sampleSong } from '../model/sample.ts'
+import type { ChordLibrary, Song } from '../model/types.ts'
+import { bySongTitle, type StorageAdapter } from '../storage/adapter.ts'
+import { exportAll, mergeChords, mergeSongs, readImportFiles } from '../storage/files.ts'
+import { customChords, fullLibrary, stampUpdated } from '../storage/serialize.ts'
+
+export interface ImportSummary {
+  added: number
+  updated: number
+  unchanged: number
+  chords: number
+  errors: string[]
+}
+
+export interface FirstRun {
+  check: () => boolean
+  done: () => void
+}
+
+export interface Songbook {
+  status: 'loading' | 'ready' | 'error'
+  error: string
+  songs: Song[]
+  /** Seeded shapes with custom shapes on top. */
+  library: ChordLibrary
+  /** Save a changed song. `updated` is set here and only moves when content changes. */
+  saveSong: (song: Song) => void
+  /** Change some fields of a song, applied to its latest saved state. */
+  patchSong: (id: string, patch: Partial<Song>) => void
+  importFiles: (files: readonly File[]) => Promise<ImportSummary>
+  exportZip: () => Blob
+}
+
+/**
+ * Songs and chords loaded through a StorageAdapter. State updates at once; writes run behind it.
+ * When storage is empty and `firstRun.check()` is true, the sample song is added and `firstRun.done()` called.
+ * The sample has a fixed id, so a repeated first run (React StrictMode) saves it twice harmlessly.
+ */
+export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbook {
+  const [status, setStatus] = useState<Songbook['status']>('loading')
+  const [error, setError] = useState('')
+  const [songs, setSongs] = useState<Song[]>([])
+  const [custom, setCustom] = useState<ChordLibrary>({ guitar: {}, ukulele: {} })
+  // The latest list, so callbacks stay stable and back-to-back saves see each other.
+  const songsRef = useRef<Song[]>([])
+
+  const fail = useCallback((e: unknown) => {
+    setError(e instanceof Error ? e.message : String(e))
+  }, [])
+
+  useEffect(() => {
+    let live = true
+    ;(async () => {
+      try {
+        let list = await adapter.listSongs()
+        if (!list.length && firstRun.check()) {
+          const s = sampleSong()
+          await adapter.saveSong(s)
+          firstRun.done()
+          list = [s]
+        }
+        const chords = await adapter.loadChords()
+        if (!live) return
+        songsRef.current = list
+        setSongs(list)
+        setCustom(chords)
+        setStatus('ready')
+      } catch (e) {
+        if (!live) return
+        fail(e)
+        setStatus('error')
+      }
+    })()
+    return () => {
+      live = false
+    }
+  }, [adapter, firstRun, fail])
+
+  const library = useMemo(() => fullLibrary(custom), [custom])
+
+  const saveSong = useCallback(
+    (next: Song) => {
+      const prev = songsRef.current.find((s) => s.id === next.id) ?? null
+      const stamped = stampUpdated(prev, next, Date.now())
+      const list = prev ? songsRef.current.map((s) => (s.id === next.id ? stamped : s)) : [...songsRef.current, stamped].sort(bySongTitle)
+      songsRef.current = list
+      setSongs(list)
+      adapter.saveSong(stamped).catch(fail)
+    },
+    [adapter, fail],
+  )
+
+  const patchSong = useCallback(
+    (id: string, patch: Partial<Song>) => {
+      const cur = songsRef.current.find((s) => s.id === id)
+      if (cur) saveSong({ ...cur, ...patch })
+    },
+    [saveSong],
+  )
+
+  const importFiles = useCallback(
+    async (files: readonly File[]): Promise<ImportSummary> => {
+      const read = await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })))
+      const bundle = readImportFiles(read)
+      const merged = mergeSongs(songsRef.current, bundle.songs)
+      for (const s of [...merged.added, ...merged.updated]) await adapter.saveSong(s)
+      const list = merged.songs.sort(bySongTitle)
+      songsRef.current = list
+      setSongs(list)
+      const chordCount = Object.keys(bundle.chords.guitar).length + Object.keys(bundle.chords.ukulele).length
+      if (chordCount) {
+        const next = mergeChords(custom, bundle.chords)
+        await adapter.saveChords(next)
+        setCustom(customChords(next))
+      }
+      return {
+        added: merged.added.length,
+        updated: merged.updated.length,
+        unchanged: merged.unchanged,
+        chords: chordCount,
+        errors: [...bundle.errors, ...merged.errors],
+      }
+    },
+    [adapter, custom],
+  )
+
+  const exportZip = useCallback(
+    () => new Blob([exportAll(songsRef.current, custom) as Uint8Array<ArrayBuffer>], { type: 'application/zip' }),
+    [custom],
+  )
+
+  return { status, error, songs, library, saveSong, patchSong, importFiles, exportZip }
+}
