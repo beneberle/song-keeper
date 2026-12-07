@@ -10,7 +10,7 @@ import { ChordDiagram } from './ChordDiagram.tsx'
 import { FavoriteButton, Segmented, Stepper } from './controls.tsx'
 import { signed } from './format.ts'
 import { downloadBlob } from './download.ts'
-import { useCharWidth, useContainerWidth } from './hooks.ts'
+import { hrefFor, useCharWidth, useContainerWidth } from './hooks.ts'
 import { Lyrics } from './Lyrics.tsx'
 import { TabRows } from './TabBlock.tsx'
 
@@ -111,6 +111,9 @@ export function SongView({
         </a>
         <div className="spacer" />
         <FavoriteButton on={song.favorite} title={song.title} onToggle={() => set({ favorite: !song.favorite })} />
+        <a className="btn" href={hrefFor({ name: 'edit', id: song.id })}>
+          Edit
+        </a>
       </div>
 
       <div className="row noprint controls">

@@ -498,6 +498,236 @@ h1.page {
   white-space: pre-wrap;
 }
 
+/* editor */
+.btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.btn.danger {
+  color: #b3261e;
+  border-color: currentColor;
+}
+@media (prefers-color-scheme: dark) {
+  .btn.danger {
+    color: #ff8a80;
+  }
+}
+input[type='text'],
+select,
+textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 40px;
+}
+textarea {
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 110px;
+  display: block;
+}
+.f {
+  display: block;
+  font: 600 0.88rem var(--body);
+  color: var(--muted);
+  margin: 12px 0 4px;
+}
+.field .f {
+  margin-top: 0;
+}
+.f.inline {
+  margin: 0;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.sechead {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.sechead input {
+  flex: 1;
+  min-width: 0;
+  font: 700 1.05rem var(--display);
+}
+.sechead .btn {
+  flex: 0 0 auto;
+}
+.brow {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.bar {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 6px;
+}
+.bar.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.bn {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.cells {
+  display: flex;
+  gap: 3px;
+}
+.cell {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 52px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 7px;
+  padding: 2px 0;
+  overflow: hidden;
+}
+.cell small {
+  font-size: 0.66rem;
+  color: var(--muted);
+  line-height: 1;
+}
+.cell.q small {
+  color: var(--ink);
+  font-weight: 600;
+}
+.cell b {
+  font: 600 0.95rem var(--mono);
+  color: var(--chord);
+  min-height: 1.2em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cells.sp .cell b {
+  font-size: 0.7rem;
+}
+.cells.md .cell b {
+  font-size: 0.82rem;
+}
+.cell.hold b {
+  color: var(--muted);
+  font-weight: 400;
+}
+.cell.whole {
+  min-height: 58px;
+}
+.cell.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.cell.on b,
+.cell.on small {
+  color: var(--accent-ink);
+}
+.bartools {
+  margin: 2px 0 6px;
+}
+.hint {
+  margin: 0 0 8px;
+}
+.pal {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 9px;
+  padding: 4px 10px;
+  min-width: 52px;
+  min-height: 46px;
+}
+.pal b {
+  font-family: var(--mono);
+  color: var(--chord);
+}
+.pal small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.pal:hover {
+  border-color: var(--accent);
+}
+.picker {
+  margin-top: 8px;
+}
+.picker select {
+  width: auto;
+}
+.picker .free {
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.picker .free input {
+  width: 160px;
+}
+.chips {
+  margin-top: 6px;
+}
+.tabfield {
+  margin-top: 14px;
+}
+.tabfield select {
+  width: auto;
+}
+.scrollx {
+  overflow-x: auto;
+  max-width: 100%;
+}
+table.tabgrid {
+  border-collapse: collapse;
+  font-family: var(--mono);
+}
+table.tabgrid th {
+  padding: 0 6px 0 0;
+  font-weight: 600;
+  color: var(--muted);
+}
+table.tabgrid td {
+  padding: 0;
+}
+table.tabgrid td.barline {
+  border-left: 2px solid var(--muted);
+}
+table.tabgrid input {
+  width: 2.6em;
+  min-height: 34px;
+  text-align: center;
+  padding: 2px;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-family: var(--mono);
+}
+.tabcols {
+  margin-top: 6px;
+}
+.editor-foot {
+  margin-top: 18px;
+}
+
 @media print {
   .noprint,
   .toast,

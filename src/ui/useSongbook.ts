@@ -26,8 +26,11 @@ export interface Songbook {
   library: ChordLibrary
   /** Save a changed song. `updated` is set here and only moves when content changes. */
   saveSong: (song: Song) => void
+  /** Apply a change to the latest saved state of a song, so edits in quick succession all land. */
+  editSong: (id: string, fn: (song: Song) => Song) => void
   /** Change some fields of a song, applied to its latest saved state. */
   patchSong: (id: string, patch: Partial<Song>) => void
+  deleteSong: (id: string) => void
   importFiles: (files: readonly File[]) => Promise<ImportSummary>
   exportZip: () => Blob
 }
@@ -91,12 +94,24 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
     [adapter, fail],
   )
 
-  const patchSong = useCallback(
-    (id: string, patch: Partial<Song>) => {
+  const editSong = useCallback(
+    (id: string, fn: (song: Song) => Song) => {
       const cur = songsRef.current.find((s) => s.id === id)
-      if (cur) saveSong({ ...cur, ...patch })
+      if (cur) saveSong(fn(cur))
     },
     [saveSong],
+  )
+
+  const patchSong = useCallback((id: string, patch: Partial<Song>) => editSong(id, (s) => ({ ...s, ...patch })), [editSong])
+
+  const deleteSong = useCallback(
+    (id: string) => {
+      const list = songsRef.current.filter((s) => s.id !== id)
+      songsRef.current = list
+      setSongs(list)
+      adapter.deleteSong(id).catch(fail)
+    },
+    [adapter, fail],
   )
 
   const importFiles = useCallback(
@@ -130,5 +145,5 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
     [custom],
   )
 
-  return { status, error, songs, library, saveSong, patchSong, importFiles, exportZip }
+  return { status, error, songs, library, saveSong, editSong, patchSong, deleteSong, importFiles, exportZip }
 }

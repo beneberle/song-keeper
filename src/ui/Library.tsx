@@ -20,12 +20,14 @@ export function Library({
   onPatch,
   onImport,
   exportZip,
+  onNew,
   notify,
 }: {
   songs: Song[]
   onPatch: (id: string, patch: Partial<Song>) => void
   onImport: (files: File[]) => Promise<ImportSummary>
   exportZip: () => Blob
+  onNew: () => void
   notify: (msg: string) => void
 }) {
   const [query, setQuery] = useState('')
@@ -50,6 +52,10 @@ export function Library({
     <>
       <div className="row">
         <h1 className="page">Songs</h1>
+        <div className="spacer" />
+        <button type="button" className="btn primary" onClick={onNew}>
+          New song
+        </button>
       </div>
       <input
         type="search"
@@ -97,7 +103,7 @@ export function Library({
           ))}
         </ul>
       ) : (
-        <p className="muted">{songs.length ? 'No songs match.' : 'No songs yet. Import song files to get started.'}</p>
+        <p className="muted">{songs.length ? 'No songs match.' : 'No songs yet. Add your first one, or import song files.'}</p>
       )}
 
       <section className="card">

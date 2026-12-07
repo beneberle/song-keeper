@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { RELAYOUT_THRESHOLD } from '../model/layout.ts'
 
-export type Route = { name: 'library' } | { name: 'song'; id: string }
+export type Route = { name: 'library' } | { name: 'song'; id: string } | { name: 'edit'; id: string }
 
 export function parseHash(hash: string): Route {
-  const m = /^#\/song\/([^/]+)$/.exec(hash)
-  return m ? { name: 'song', id: decodeURIComponent(m[1]) } : { name: 'library' }
+  const m = /^#\/song\/([^/]+)(\/edit)?$/.exec(hash)
+  if (!m) return { name: 'library' }
+  const id = decodeURIComponent(m[1])
+  return m[2] ? { name: 'edit', id } : { name: 'song', id }
 }
 
-export const hrefFor = (r: Route): string => (r.name === 'song' ? `#/song/${encodeURIComponent(r.id)}` : '#/')
+export function hrefFor(r: Route): string {
+  if (r.name === 'library') return '#/'
+  const base = `#/song/${encodeURIComponent(r.id)}`
+  return r.name === 'edit' ? base + '/edit' : base
+}
 
 /** The current hash route. Links are plain `<a href>`s, so back and forward work. */
 export function useRoute(): [Route, (r: Route) => void] {

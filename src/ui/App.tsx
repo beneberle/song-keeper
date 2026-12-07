@@ -3,6 +3,8 @@ import { createLocalStorageAdapter, memoryStore, PREFIX, type KeyValueStore } fr
 import { Toast } from './controls.tsx'
 import { useRoute, useToast } from './hooks.ts'
 import { Library } from './Library.tsx'
+import { SongEditor } from './SongEditor.tsx'
+import { newSong } from '../model/songs.ts'
 import { SongView } from './SongView.tsx'
 import { useSongbook, type FirstRun } from './useSongbook.ts'
 import './app.css'
@@ -31,9 +33,15 @@ export default function App() {
     return { adapter: createLocalStorageAdapter(store), firstRun, persistent }
   }, [])
   const book = useSongbook(adapter, firstRun)
-  const [route] = useRoute()
+  const [route, go] = useRoute()
   const [toast, notify] = useToast()
-  const song = route.name === 'song' ? book.songs.find((s) => s.id === route.id) : undefined
+  const song = route.name !== 'library' ? book.songs.find((s) => s.id === route.id) : undefined
+
+  const createSong = () => {
+    const s = newSong()
+    book.saveSong(s)
+    go({ name: 'edit', id: s.id })
+  }
 
   return (
     <>
@@ -43,7 +51,7 @@ export default function App() {
             Pocket <i>Songbook</i>
           </a>
           <nav aria-label="Sections">
-            <a href="#/" aria-current={route.name === 'library' ? 'page' : undefined}>
+            <a href="#/" aria-current="page">
               Songs
             </a>
           </nav>
@@ -56,20 +64,32 @@ export default function App() {
         {book.error && <p className="warn small">Could not save: {book.error}</p>}
         {book.status === 'loading' ? (
           <p className="muted">Loading…</p>
-        ) : route.name === 'song' ? (
-          song ? (
-            <SongView song={song} library={book.library} onPatch={book.patchSong} />
-          ) : (
-            <p>
-              That song is not here. <a href="#/">Back to songs</a>
-            </p>
-          )
+        ) : route.name !== 'library' && !song ? (
+          <p>
+            That song is not here. <a href="#/">Back to songs</a>
+          </p>
+        ) : route.name === 'song' && song ? (
+          <SongView song={song} library={book.library} onPatch={book.patchSong} />
+        ) : route.name === 'edit' && song ? (
+          <SongEditor
+            key={song.id}
+            song={song}
+            library={book.library}
+            onEdit={(fn) => book.editSong(song.id, fn)}
+            onDelete={() => {
+              book.deleteSong(song.id)
+              go({ name: 'library' })
+              notify(`Deleted ${song.title || 'the song'}.`)
+            }}
+            notify={notify}
+          />
         ) : (
           <Library
             songs={book.songs}
             onPatch={book.patchSong}
             onImport={book.importFiles}
             exportZip={book.exportZip}
+            onNew={createSong}
             notify={notify}
           />
         )}
