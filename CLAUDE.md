@@ -10,7 +10,7 @@ Vite + React + TypeScript. No backend. Vitest for unit tests.
 src/
   theory/       chords.ts (parse, transpose, display), seeder.ts (voicings), tuning.ts
   model/        types.ts, migrate.ts, bars.ts (division/slot rules), tab.ts (tab generation), layout.ts (row wrapping)
-  storage/      adapter.ts (interface), localStorage.ts, files.ts (export/import)
+  storage/      adapter.ts (interface), localStorage.ts, files.ts (export/import), github.ts (sync)
   ui/           Library, SongView, SongEditor, BarGrid, ChordLibrary, ChordDiagram, TabBlock, Lyrics
 data/
   songs/        one JSON file per song, e.g. morning-light.json
@@ -33,7 +33,8 @@ Git is the source of truth. The owner tracks `data/` in this repo.
 MVP adapters:
 1. LocalStorage adapter, the default working copy.
 2. Files: export one song as JSON, export all as a zip of `songs/*.json` plus `chords.json`, and import by multi-select of song files or a zip. Importing merges by `id`. A newer `updated` wins; on a tie, keep the existing one.
-3. Stretch: a File System Access API adapter (Chromium) that reads and writes a chosen repo folder directly. Keep the adapter interface so this drops in.
+3. GitHub sync (`storage/github.ts`, `ui/useSync.ts`, the Sync screen) keeps devices in step through the repo itself. localStorage stays the working copy; sync reconciles it with `data/songs/*.json` and `data/chords.json` on one branch through the GitHub REST API and pushes local changes as one commit ("Update <title> from the app", or "Sync N changes from the app" with a list). It is a three-way merge against the blob shas of the last sync: a side that changed wins; if both changed, the newer `updated` wins (a tie keeps the repo's copy) and an edit beats a deletion; custom chords merge with local entries winning. It runs on start, when the page is shown again, 30 seconds after the last edit and on leaving the editor. Unreadable files in the repo are left alone, and the untouched sample song is not pushed. The token (fine-grained, Contents read and write on this repo only) and the sync state are stored in this browser only, never in `data/`.
+4. Stretch: a File System Access API adapter (Chromium) that reads and writes a chosen repo folder directly. Keep the adapter interface so this drops in.
 
 ## Data model
 

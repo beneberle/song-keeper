@@ -22,7 +22,7 @@ Vite + React + TypeScript, Vitest for unit tests.
 src/
   theory/   chords, voicing seeder, tunings          (no React)
   model/    types, migrations, bars, tab, layout     (no React)
-  storage/  StorageAdapter, localStorage, file export/import (no React)
+  storage/  StorageAdapter, localStorage, file export/import, GitHub sync (no React)
   ui/       Library, SongView, SongEditor, BarGrid, ChordLibrary, ...
 data/
   songs/<slug>.json   one file per song, schema: 1
@@ -40,6 +40,8 @@ reference/
 6. ~~**Chords screen**, print stylesheet and ChordPro export~~ Done: instrument toggle, quality filter, editing shapes (`x,3,2,0,1,0` or `x32010`), adding and removing your own chords, "Fill missing chords" (chords your songs use that have no shape), reset to seeded shapes, a print stylesheet, a printable HTML page and ChordPro export.
 7. ~~**Chord library expansion**~~ Done: 22 chord qualities (adding aug, sus2, sus4, 6, m6, maj7, m7, m7b5, dim7, add9, madd9, 69, m69, 9, maj9, m9, 11 and 13 to the original four). Every chord has a primary voicing, used in songs, plus alternates. Guitar alternates are 1,031 voicings gathered from online sources, covering all 264 chords (fret numbers only, in `src/theory/scraped.ts`). Ukulele alternates come from the voicing search. The core primaries are unchanged. `chords.json` is now schema 2 (a list of voicings per chord), and older single-shape files still load. The Chords screen has a voicings panel to make a voicing primary, edit, remove or add one. Diagrams draw barres: an automatic one when more than four strings are fretted, and any barre you turn on per voicing (saved by fret pattern in `chords.json`).
 8. ~~**Polish**~~ Done: a theme button in the top bar (Auto follows the system, or force Light or Dark; saved on this device only, never in `data/`). For the keyboard: a skip link; focus moves to the new page after navigation, and each page sets its own title. The bar grid is one Tab stop: arrow keys, Home and End move between slots and bars, and Delete or Backspace clears a slot. Escape cancels a voicing edit or closes the voicings panel. Every page was checked for horizontal scroll at 400px and 1000px.
+
+9. **Sync across devices** through this GitHub repo. On the Sync screen, enter the repo, branch and a fine-grained token with Contents read and write on this repo only. The app then commits song and chord changes to `data/` itself and pulls other devices' commits when it opens or comes back into view. Run `git pull` in your checkout to get the app's commits. To use it on a phone, the app has to be hosted somewhere (it is a static site, and the songs come from GitHub with your token, not from the host).
 
 When the MVP is done, it should pass the acceptance checklist in `CLAUDE.md`. Ideas left out of the MVP are listed in its Backlog.
 

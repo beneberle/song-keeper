@@ -41,20 +41,28 @@ export interface Songbook {
   deleteSong: (id: string) => void
   importFiles: (files: readonly File[]) => Promise<ImportSummary>
   exportZip: () => Blob
+  /** Read songs and chords again from storage, after something else (sync) changed it. */
+  reload: () => Promise<void>
 }
 
 /**
  * Songs and chords loaded through a StorageAdapter. State updates at once; writes run behind it.
  * When storage is empty and `firstRun.check()` is true, the sample song is added and `firstRun.done()` called.
  * The sample has a fixed id, so a repeated first run (React StrictMode) saves it twice harmlessly.
+ * `onWrite` is called after every change the user makes, so sync can schedule a push.
  */
-export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbook {
+export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun, onWrite?: () => void): Songbook {
   const [status, setStatus] = useState<Songbook['status']>('loading')
   const [error, setError] = useState('')
   const [songs, setSongs] = useState<Song[]>([])
   const [custom, setCustom] = useState<CustomChords>(emptyCustom)
   // The latest list, so callbacks stay stable and back-to-back saves see each other.
   const songsRef = useRef<Song[]>([])
+  const onWriteRef = useRef(onWrite)
+  useEffect(() => {
+    onWriteRef.current = onWrite
+  }, [onWrite])
+  const wrote = useCallback(() => onWriteRef.current?.(), [])
 
   const fail = useCallback((e: unknown) => {
     setError(e instanceof Error ? e.message : String(e))
@@ -98,9 +106,9 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
       const list = prev ? songsRef.current.map((s) => (s.id === next.id ? stamped : s)) : [...songsRef.current, stamped].sort(bySongTitle)
       songsRef.current = list
       setSongs(list)
-      adapter.saveSong(stamped).catch(fail)
+      adapter.saveSong(stamped).then(wrote, fail)
     },
-    [adapter, fail],
+    [adapter, fail, wrote],
   )
 
   const editSong = useCallback(
@@ -118,18 +126,18 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
       const list = songsRef.current.filter((s) => s.id !== id)
       songsRef.current = list
       setSongs(list)
-      adapter.deleteSong(id).catch(fail)
+      adapter.deleteSong(id).then(wrote, fail)
     },
-    [adapter, fail],
+    [adapter, fail, wrote],
   )
 
   const saveChords = useCallback(
     (next: CustomChords) => {
       const c = customChords(next)
       setCustom(c)
-      adapter.saveChords(c).catch(fail)
+      adapter.saveChords(c).then(wrote, fail)
     },
-    [adapter, fail],
+    [adapter, fail, wrote],
   )
 
   const importFiles = useCallback(
@@ -150,6 +158,7 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
         await adapter.saveChords(next)
         setCustom(customChords(next))
       }
+      wrote()
       return {
         added: merged.added.length,
         updated: merged.updated.length,
@@ -158,13 +167,20 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
         errors: [...bundle.errors, ...merged.errors],
       }
     },
-    [adapter, custom],
+    [adapter, custom, wrote],
   )
+
+  const reload = useCallback(async () => {
+    const [list, chords] = await Promise.all([adapter.listSongs(), adapter.loadChords()])
+    songsRef.current = list
+    setSongs(list)
+    setCustom(chords)
+  }, [adapter])
 
   const exportZip = useCallback(
     () => new Blob([exportAll(songsRef.current, custom) as Uint8Array<ArrayBuffer>], { type: 'application/zip' }),
     [custom],
   )
 
-  return { status, error, songs, library, voicings, custom, saveChords, saveSong, editSong, patchSong, deleteSong, importFiles, exportZip }
+  return { status, error, songs, library, voicings, custom, saveChords, saveSong, editSong, patchSong, deleteSong, importFiles, exportZip, reload }
 }
