@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { sectionChords } from '../model/bars.ts'
 import { lyricChordNames } from '../model/lyrics.ts'
 import type { ChordLibrary as Library, CustomChords, Instrument, Song, Voicings } from '../model/types.ts'
@@ -95,6 +95,16 @@ export function ChordLibrary({
     }
   }
 
+  /** Close the open voicing panel and give focus back to the button that opened it. */
+  const closePanel = () => {
+    const key = open
+    setOpen(null)
+    requestAnimationFrame(() => {
+      const btn = [...document.querySelectorAll<HTMLButtonElement>('[data-voicings]')].find((b) => b.dataset.voicings === key)
+      btn?.focus()
+    })
+  }
+
   const card = (key: string) => {
     const list = voicings[inst][key] ?? []
     const isOpen = open === key
@@ -116,7 +126,7 @@ export function ChordLibrary({
           list={list}
           source={shapeSource(cv, inst, key)}
           read={read}
-          onClose={() => setOpen(null)}
+          onClose={closePanel}
           onEdit={(i, f) => saveV(editVoicing(cv, inst, key, i, f))}
           onAdd={(f) => {
             saveV(addVoicing(cv, inst, key, f))
@@ -315,7 +325,7 @@ function ChordCard({
       <div className="small muted mono">{shape ? formatFrets(shape) : 'missing'}</div>
       {source !== 'seeded' && <div className="badge">{source}</div>}
       <div className="acts">
-        <button type="button" className="btn sm" aria-expanded={open} aria-label={`${chordKey}: ${count} voicing${count === 1 ? '' : 's'}`} onClick={onToggle}>
+        <button type="button" className="btn sm" aria-expanded={open} data-voicings={chordKey} aria-label={`${chordKey}: ${count} voicing${count === 1 ? '' : 's'}`} onClick={onToggle}>
           {count} voicing{count === 1 ? '' : 's'}
         </button>
       </div>
@@ -362,8 +372,24 @@ function VoicingPanel({
   const [adding, setAdding] = useState('')
   const seeded = defaultFrets(inst, chordKey) !== null
   const canRemove = list.length > 1 || !seeded
+  const panel = useRef<HTMLElement>(null)
+  /** Leave the fret editor and put focus back on its Edit button. */
+  const stopEditing = (i: number) => {
+    setEditing(null)
+    requestAnimationFrame(() => panel.current?.querySelector<HTMLButtonElement>(`[data-edit="${i}"]`)?.focus())
+  }
   return (
-    <section className="card voicings" aria-label={`${chordKey} voicings`}>
+    <section
+      className="card voicings"
+      aria-label={`${chordKey} voicings`}
+      ref={panel}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          onClose()
+        }
+      }}
+    >
       <div className="row">
         <h3>
           {chordKey} <span className="muted small">{list.length} voicing{list.length === 1 ? '' : 's'}</span>
@@ -391,7 +417,14 @@ function VoicingPanel({
                   const g = read(text)
                   if (g) {
                     onEdit(i, g)
-                    setEditing(null)
+                    stopEditing(i)
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    stopEditing(i)
                   }
                 }}
               >
@@ -400,7 +433,7 @@ function VoicingPanel({
                   <button type="submit" className="btn sm primary">
                     Save
                   </button>
-                  <button type="button" className="btn sm" onClick={() => setEditing(null)}>
+                  <button type="button" className="btn sm" onClick={() => stopEditing(i)}>
                     Cancel
                   </button>
                 </div>
@@ -416,6 +449,7 @@ function VoicingPanel({
                   type="button"
                   className="btn sm"
                   aria-label={`Edit ${chordKey} voicing ${i + 1}`}
+                  data-edit={i}
                   onClick={() => {
                     setText(formatFrets(f).replace(/ /g, ','))
                     setEditing(i)

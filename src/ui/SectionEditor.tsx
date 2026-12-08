@@ -103,7 +103,14 @@ export function SectionEditor({
       <h4 className="f">
         Chord progression · {song.time} · {sec.bars.length} bar{sec.bars.length === 1 ? '' : 's'}
       </h4>
-      <BarGrid time={song.time} sec={sec} cursor={cursor} width={width} onSelect={setCursor} />
+      <BarGrid
+        time={song.time}
+        sec={sec}
+        cursor={cursor}
+        width={width}
+        onSelect={setCursor}
+        onClearCell={(c) => edit((s) => clearCell(s, c.bar, c.slot))}
+      />
       <BarTools
         time={song.time}
         sec={sec}
@@ -130,7 +137,7 @@ export function SectionEditor({
           setCursor({ bar: sec.bars.length, slot: 0 })
         }}
       />
-      <p className="small muted hint">Pick a bar or slot, then a chord. Placing a chord moves on to the next beat.</p>
+      <p className="small muted hint">Pick a bar or slot, then a chord. Placing a chord moves on to the next beat. With the keyboard, arrow keys move between slots and Delete clears one.</p>
       <ChordPicker song={song} onPick={pick} notify={notify} />
 
       <LyricsField sec={sec} song={song} onChange={(lyrics) => edit((s) => ({ ...s, lyrics }))} />

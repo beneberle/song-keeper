@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  moveCursor,
   activeCells,
   allowedDivs,
   barsText,
@@ -151,5 +152,51 @@ describe('placeChord', () => {
     const bars = [newBar(8)]
     placeChord(bars, '4/4', { bar: 0, slot: 0 }, 'G')
     expect(bars[0].cells[0]).toBe('')
+  })
+})
+
+describe('moveCursor', () => {
+  const sec = (bars: Bar[]): Section => ({
+    id: 's',
+    name: 'Verse',
+    bars,
+    lyrics: '',
+    pattern: 'arpeggio',
+    tab: { guitar: null, ukulele: null },
+  })
+  const e = Array(8).fill('')
+  // Bar 1 whole, bar 2 in quarters (slots 0 2 4 6), bar 3 in eighths.
+  const s = sec([
+    { div: 'whole', cells: e },
+    { div: 'quarter', cells: e },
+    { div: 'eighth', cells: e },
+  ])
+
+  it('steps left and right through shown cells, across bars', () => {
+    expect(moveCursor(s, '4/4', { bar: 0, slot: 0 }, 'ArrowRight')).toEqual({ bar: 1, slot: 0 })
+    expect(moveCursor(s, '4/4', { bar: 1, slot: 2 }, 'ArrowRight')).toEqual({ bar: 1, slot: 4 })
+    expect(moveCursor(s, '4/4', { bar: 1, slot: 6 }, 'ArrowRight')).toEqual({ bar: 2, slot: 0 })
+    expect(moveCursor(s, '4/4', { bar: 2, slot: 0 }, 'ArrowLeft')).toEqual({ bar: 1, slot: 6 })
+    expect(moveCursor(s, '4/4', { bar: 0, slot: 0 }, 'ArrowLeft')).toBeNull()
+    expect(moveCursor(s, '4/4', { bar: 2, slot: 7 }, 'ArrowRight')).toBeNull()
+  })
+
+  it('moves up and down a bar, keeping the slot when it is shown', () => {
+    expect(moveCursor(s, '4/4', { bar: 2, slot: 4 }, 'ArrowUp')).toEqual({ bar: 1, slot: 4 })
+    expect(moveCursor(s, '4/4', { bar: 2, slot: 3 }, 'ArrowUp')).toEqual({ bar: 1, slot: 0 })
+    expect(moveCursor(s, '4/4', { bar: 1, slot: 6 }, 'ArrowUp')).toEqual({ bar: 0, slot: 0 })
+    expect(moveCursor(s, '4/4', { bar: 0, slot: 0 }, 'ArrowUp')).toBeNull()
+    expect(moveCursor(s, '4/4', { bar: 2, slot: 0 }, 'ArrowDown')).toBeNull()
+  })
+
+  it('jumps to the ends with Home and End and ignores other keys', () => {
+    expect(moveCursor(s, '4/4', { bar: 1, slot: 2 }, 'Home')).toEqual({ bar: 0, slot: 0 })
+    expect(moveCursor(s, '4/4', { bar: 0, slot: 0 }, 'End')).toEqual({ bar: 2, slot: 7 })
+    expect(moveCursor(s, '4/4', { bar: 0, slot: 0 }, 'a')).toBeNull()
+  })
+
+  it('uses compound beats in 6/8', () => {
+    const c = sec([{ div: 'quarter', cells: Array(6).fill('') }])
+    expect(moveCursor(c, '6/8', { bar: 0, slot: 0 }, 'ArrowRight')).toEqual({ bar: 0, slot: 3 })
   })
 })

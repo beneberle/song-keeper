@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { createLocalStorageAdapter, memoryStore, PREFIX, type KeyValueStore } from '../storage/localStorage.ts'
 import { Toast } from './controls.tsx'
 import { useRoute, useToast } from './hooks.ts'
@@ -9,6 +9,7 @@ import { SongEditor } from './SongEditor.tsx'
 import { newSong } from '../model/songs.ts'
 import { SongView } from './SongView.tsx'
 import { useSongbook, type FirstRun } from './useSongbook.ts'
+import { nextTheme, THEME_LABEL, useTheme } from './theme.ts'
 import './app.css'
 
 const SEEDED_KEY = PREFIX + 'seeded'
@@ -37,7 +38,32 @@ export default function App() {
   const book = useSongbook(adapter, firstRun)
   const [route, go] = useRoute()
   const [toast, notify] = useToast()
+  const [theme, setTheme] = useTheme()
   const song = route.name === 'song' || route.name === 'edit' ? book.songs.find((s) => s.id === route.id) : undefined
+
+  const title =
+    route.name === 'chords'
+      ? 'Chords'
+      : route.name === 'edit'
+        ? `Edit ${song?.title || 'song'}`
+        : route.name === 'song'
+          ? song?.title || 'Song'
+          : 'Songs'
+  useEffect(() => {
+    document.title = `${title} · Pocket Songbook`
+  }, [title])
+
+  // After moving to another page, put keyboard and screen-reader focus at the start of the new content.
+  const mainRef = useRef<HTMLElement>(null)
+  const firstRoute = useRef(true)
+  const routeKey = route.name + ('id' in route ? route.id : '')
+  useEffect(() => {
+    if (firstRoute.current) {
+      firstRoute.current = false
+      return
+    }
+    mainRef.current?.focus({ preventScroll: true })
+  }, [routeKey])
 
   const createSong = () => {
     const s = newSong()
@@ -47,6 +73,17 @@ export default function App() {
 
   return (
     <>
+      <a
+        className="skip noprint"
+        href="#main"
+        onClick={(e) => {
+          // The hash carries the route, so move focus without changing it.
+          e.preventDefault()
+          mainRef.current?.focus()
+        }}
+      >
+        Skip to content
+      </a>
       <header id="top" className="noprint">
         <div className="in">
           <a className="brand" href="#/">
@@ -60,9 +97,18 @@ export default function App() {
               Chords
             </a>
           </nav>
+          <button
+            type="button"
+            className="themebtn"
+            title="Colour theme"
+            aria-label={`Colour theme: ${THEME_LABEL[theme]}. Switch to ${THEME_LABEL[nextTheme(theme)]}`}
+            onClick={() => setTheme(nextTheme(theme))}
+          >
+            {theme === 'dark' ? '☾' : theme === 'light' ? '☀' : '◐'}
+          </button>
         </div>
       </header>
-      <main>
+      <main id="main" ref={mainRef} tabIndex={-1} aria-label={title}>
         <BarresContext.Provider value={book.custom.barres}>
         {!persistent && (
           <p className="warn small">This browser is not keeping data between visits. Export your songs before you leave.</p>

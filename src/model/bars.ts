@@ -161,3 +161,38 @@ export function placeChord(
   if (at.bar + 1 >= out.length) out.push(newBar(n))
   return { bars: out, cursor: { bar: at.bar + 1, slot: 0 } }
 }
+
+/** The cells a bar shows, in order: slot 0 for a whole bar, else the slots its division uses. */
+export const shownSlots = (time: TimeSig, div: Division): number[] => (div === 'whole' ? [0] : usedSlots(time, div))
+
+/**
+ * Where a key press moves the cursor: Left/Right to the previous or next cell across bars,
+ * Up/Down to the same slot in the previous or next bar (its first cell if that slot is hidden),
+ * Home/End to the first or last cell of the section. Null if the key does not move it.
+ */
+export function moveCursor(sec: Section, time: TimeSig, from: Cursor, key: string): Cursor | null {
+  const cells = sec.bars.flatMap((b, bar) => shownSlots(time, b.div).map((slot) => ({ bar, slot })))
+  if (!cells.length) return null
+  const at = Math.max(0, cells.findIndex((c) => c.bar === from.bar && c.slot === from.slot))
+  const toBar = (bar: number): Cursor | null => {
+    if (bar < 0 || bar >= sec.bars.length) return null
+    const slots = shownSlots(time, sec.bars[bar].div)
+    return { bar, slot: slots.includes(from.slot) ? from.slot : slots[0] }
+  }
+  switch (key) {
+    case 'ArrowLeft':
+      return at > 0 ? cells[at - 1] : null
+    case 'ArrowRight':
+      return at < cells.length - 1 ? cells[at + 1] : null
+    case 'ArrowUp':
+      return toBar(from.bar - 1)
+    case 'ArrowDown':
+      return toBar(from.bar + 1)
+    case 'Home':
+      return cells[0]
+    case 'End':
+      return cells[cells.length - 1]
+    default:
+      return null
+  }
+}

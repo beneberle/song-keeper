@@ -1,29 +1,64 @@
-import { allowedDivs, divLabel, divName, TIMES, usedSlots, visibleSlots } from '../model/bars.ts'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { allowedDivs, divLabel, divName, moveCursor, TIMES, usedSlots, visibleSlots } from '../model/bars.ts'
 import type { Cursor } from '../model/bars.ts'
 import { editorBarWidth, layoutRows } from '../model/layout.ts'
 import type { Division, Section, TimeSig } from '../model/types.ts'
 
 const BAR_GAP = 8
 
-/** The bar grid: bars wrapped into balanced rows, each showing the cells its division uses. */
+/**
+ * The bar grid: bars wrapped into balanced rows, each showing the cells its division uses.
+ * The grid is one Tab stop; arrow keys, Home and End move between cells, and Delete or
+ * Backspace clears the selected one.
+ */
 export function BarGrid({
   time,
   sec,
   cursor,
   width,
   onSelect,
+  onClearCell,
 }: {
   time: TimeSig
   sec: Section
   cursor: Cursor | null
   width: number
   onSelect: (c: Cursor) => void
+  onClearCell: (c: Cursor) => void
 }) {
   const { step, compound } = TIMES[time]
   const widths = sec.bars.map((b) => editorBarWidth(b, time))
   const rows = layoutRows(widths, width, BAR_GAP, 4)
+  const gridRef = useRef<HTMLDivElement>(null)
+  // The one cell reachable by Tab: the selected one, else the first.
+  const tabCell = cursor && sec.bars[cursor.bar] ? cursor : { bar: 0, slot: 0 }
+  const isTab = (bar: number, slot: number) => tabCell.bar === bar && tabCell.slot === slot
+
+  // Keep focus on the selected cell when the cursor moves while the grid has focus.
+  useEffect(() => {
+    const grid = gridRef.current
+    if (!grid || !cursor || !grid.contains(document.activeElement)) return
+    const el = grid.querySelector<HTMLButtonElement>(`[data-cell="${cursor.bar}-${cursor.slot}"]`)
+    if (el && el !== document.activeElement) el.focus()
+  }, [cursor])
+
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, here: Cursor) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault()
+      onSelect(here)
+      onClearCell(here)
+      return
+    }
+    const next = moveCursor(sec, time, here, e.key)
+    if (next) {
+      e.preventDefault()
+      onSelect(next)
+    }
+  }
+
   return (
-    <div className="bargrid">
+    <div className="bargrid" ref={gridRef} role="group" aria-label="Bars. Arrow keys move between beats, Delete clears one.">
       {rows.map((r) => (
         <div className="brow" key={r[0]}>
           {r.map((bi) => {
@@ -40,6 +75,9 @@ export function BarGrid({
                       className={'cell whole' + (on && cursor?.slot === 0 ? ' on' : '')}
                       aria-label={`Bar ${bi + 1}, whole bar${b.cells[0] ? ': ' + b.cells[0] : ''}`}
                       aria-pressed={on && cursor?.slot === 0}
+                      data-cell={`${bi}-0`}
+                      tabIndex={isTab(bi, 0) ? 0 : -1}
+                      onKeyDown={(e) => onKeyDown(e, { bar: bi, slot: 0 })}
                       onClick={() => onSelect({ bar: bi, slot: 0 })}
                     >
                       <small>whole bar</small>
@@ -59,6 +97,9 @@ export function BarGrid({
                           className={'cell' + (i % step === 0 ? ' q' : '') + (sel ? ' on' : '') + (c ? '' : ' hold')}
                           aria-label={`Bar ${bi + 1}, beat ${label}${c ? ': ' + c : ''}`}
                           aria-pressed={sel}
+                          data-cell={`${bi}-${i}`}
+                          tabIndex={isTab(bi, i) ? 0 : -1}
+                          onKeyDown={(e) => onKeyDown(e, { bar: bi, slot: i })}
                           onClick={() => onSelect({ bar: bi, slot: i })}
                         >
                           <small>{label}</small>

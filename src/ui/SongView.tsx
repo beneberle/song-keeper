@@ -53,7 +53,7 @@ export function SongSheet({ song, library }: { song: Song; library: ChordLibrary
   return (
     <div className="card sheet" ref={ref}>
       <header className="sb-head">
-        <h2>{song.title}</h2>
+        <h1>{song.title}</h1>
         <p>{sub}</p>
       </header>
 

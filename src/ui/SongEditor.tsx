@@ -42,6 +42,7 @@ export function SongEditor({
 
   return (
     <div ref={ref}>
+      <h1 className="sr-only">Edit {song.title || 'song'}</h1>
       <div className="row">
         <a className="btn ghost" href={done}>
           ‹ Done
