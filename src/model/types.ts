@@ -3,7 +3,7 @@ import type { Instrument } from '../theory/tuning.ts'
 
 export type { Instrument } from '../theory/tuning.ts'
 export type { Mode } from '../theory/keys.ts'
-export type { ChordLibrary } from '../theory/seeder.ts'
+export type { ChordLibrary, Voicings } from '../theory/seeder.ts'
 
 export type TimeSig = '4/4' | '3/4' | '2/4' | '6/8'
 export type Division = 'whole' | 'half' | 'quarter' | 'eighth'

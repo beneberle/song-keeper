@@ -1,18 +1,55 @@
 import { describe, expect, it } from 'vitest'
 import fixture from '../../reference/prototype-export.json'
-import { QUALITIES, QUALITY_BY_ID, ROOTS } from './chords.ts'
-import { BARRE_A, BARRE_E, OPEN, bestVoicing, defaultFrets, seedAll, standardShape } from './seeder.ts'
-import { INSTRUMENTS, TUNING, parseFrets } from './tuning.ts'
+import { CORE_QUALITIES, QUALITIES, QUALITY_BY_ID, ROOTS, type Quality } from './chords.ts'
+import {
+  BARRE_A, BARRE_E, OPEN, bestVoicing, defaultFrets, primaries, rankedVoicings, seededLibrary, seededVoicings,
+  standardShape,
+} from './seeder.ts'
+import { INSTRUMENTS, TUNING, parseFrets, type Instrument, type Shape } from './tuning.ts'
 
-const seeded = seedAll()
+const seeded = seededLibrary()
+const voicings = seededVoicings()
 
-describe('seedAll', () => {
-  it('seeds 48 chords per instrument', () => {
-    for (const inst of INSTRUMENTS) expect(Object.keys(seeded[inst])).toHaveLength(48)
+function checkTones(inst: Instrument, r: number, q: Quality, shape: Shape, label: string) {
+  const t = TUNING[inst]
+  const sounding = shape.flatMap((f, i) => (f < 0 ? [] : [(t[i] + f) % 12]))
+  const tones = q.tones.map((x) => (x + r) % 12)
+  expect(sounding.every((pc) => tones.includes(pc)), `${label} tones`).toBe(true)
+  expect(sounding, `${label} root`).toContain(r)
+  expect(sounding.length, `${label} strings`).toBeGreaterThanOrEqual(inst === 'guitar' ? 3 : 4)
+}
+
+describe('seeded library', () => {
+  it('seeds every root and quality on both instruments', () => {
+    for (const inst of INSTRUMENTS) expect(Object.keys(seeded[inst])).toHaveLength(12 * QUALITIES.length)
   })
 
-  it('matches the library exported by the prototype exactly', () => {
-    expect(seeded).toEqual(fixture.chords)
+  it('keeps the prototype library exactly for the core qualities', () => {
+    const core = new Set(ROOTS.flatMap((r) => CORE_QUALITIES.map((q) => r + q.suffix)))
+    for (const inst of INSTRUMENTS) {
+      const picked = Object.fromEntries(Object.entries(seeded[inst]).filter(([k]) => core.has(k)))
+      expect(picked).toEqual(fixture.chords[inst])
+    }
+  })
+
+  it('puts the primary first in each voicing list, with no duplicates', () => {
+    expect(primaries(voicings)).toEqual(seeded)
+    for (const inst of INSTRUMENTS)
+      for (const [key, list] of Object.entries(voicings[inst])) {
+        expect(new Set(list.map((f) => f.join())).size, key).toBe(list.length)
+        for (const f of list) expect(f, key).toHaveLength(TUNING[inst].length)
+      }
+  })
+
+  it('offers alternates for every chord', () => {
+    for (const inst of INSTRUMENTS)
+      for (const [key, list] of Object.entries(voicings[inst])) expect(list.length, `${inst} ${key}`).toBeGreaterThan(1)
+  })
+
+  it.each(INSTRUMENTS)('every %s voicing sounds only chord tones, with the root', (inst) => {
+    for (let r = 0; r < 12; r++)
+      for (const q of QUALITIES)
+        voicings[inst][ROOTS[r] + q.suffix].forEach((f, i) => checkTones(inst, r, q, f, `${inst} ${ROOTS[r]}${q.suffix} #${i}`))
   })
 
   it.each([
@@ -35,7 +72,7 @@ describe('seedAll', () => {
   it.each(INSTRUMENTS)('every %s shape sounds only chord tones, with every required tone', (inst) => {
     const t = TUNING[inst]
     for (let r = 0; r < 12; r++)
-      for (const q of QUALITIES) {
+      for (const q of CORE_QUALITIES) {
         const shape = seeded[inst][ROOTS[r] + q.suffix]
         const sounding = shape.flatMap((f, i) => (f < 0 ? [] : [(t[i] + f) % 12]))
         const tones = q.tones.map((x) => (x + r) % 12)
@@ -66,9 +103,18 @@ describe('standardShape', () => {
 })
 
 describe('bestVoicing', () => {
-  it('finds a voicing for every root and quality', () => {
+  it('ranks the best voicing first', () => {
+    expect(rankedVoicings('guitar', 0, QUALITY_BY_ID.dim)[0]).toEqual(bestVoicing('guitar', 0, QUALITY_BY_ID.dim))
+  })
+
+  it('finds a voicing for every root and core quality', () => {
     for (const inst of INSTRUMENTS)
-      for (let r = 0; r < 12; r++) for (const q of QUALITIES) expect(bestVoicing(inst, r, q)).not.toBeNull()
+      for (let r = 0; r < 12; r++) for (const q of CORE_QUALITIES) expect(bestVoicing(inst, r, q)).not.toBeNull()
+  })
+
+  it('reaches dense ukulele chords with a wider stretch', () => {
+    expect(bestVoicing('ukulele', 7, QUALITY_BY_ID.maj9)).toBeNull()
+    expect(rankedVoicings('ukulele', 7, QUALITY_BY_ID.maj9, 4).length).toBeGreaterThan(0)
   })
 })
 
@@ -78,6 +124,6 @@ describe('defaultFrets', () => {
   })
   it('returns null for slash chords and unknown qualities', () => {
     expect(defaultFrets('guitar', 'D/F#')).toBeNull()
-    expect(defaultFrets('guitar', 'Am7')).toBeNull()
+    expect(defaultFrets('guitar', 'Am7b9')).toBeNull()
   })
 })

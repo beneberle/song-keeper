@@ -1,4 +1,4 @@
-import type { ChordLibrary, Song } from '../model/types.ts'
+import type { Voicings, Song } from '../model/types.ts'
 import { bySongTitle, type StorageAdapter } from './adapter.ts'
 import { canonicalSong, customChords, parseChords, parseSong } from './serialize.ts'
 
@@ -60,7 +60,7 @@ export function createLocalStorageAdapter(store: KeyValueStore = globalThis.loca
       }
     },
 
-    async saveChords(lib: ChordLibrary) {
+    async saveChords(lib: Voicings) {
       store.setItem(CHORDS_KEY, JSON.stringify(customChords(lib)))
     },
   }

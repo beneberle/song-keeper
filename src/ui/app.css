@@ -768,6 +768,31 @@ table.tabgrid input {
   width: 150px;
   font-family: var(--mono);
 }
+.chordcard.open {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.chordcard.primary {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+.cgrid > .voicings {
+  flex: 1 0 100%;
+  margin: 4px 0;
+}
+.voicings h3 {
+  margin: 0;
+}
+.vgrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.voicings form.row input {
+  width: 150px;
+  font-family: var(--mono);
+}
 .mono {
   font-family: var(--mono);
 }

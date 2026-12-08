@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sampleSong } from '../model/sample.ts'
-import type { ChordLibrary, Song } from '../model/types.ts'
+import type { ChordLibrary, Song, Voicings } from '../model/types.ts'
 import { bySongTitle, type StorageAdapter } from '../storage/adapter.ts'
 import { exportAll, mergeChords, mergeSongs, readImportFiles } from '../storage/files.ts'
 import { customChords, fullLibrary, stampUpdated } from '../storage/serialize.ts'
+import { primaries } from '../theory/seeder.ts'
 
 export interface ImportSummary {
   added: number
@@ -22,12 +23,14 @@ export interface Songbook {
   status: 'loading' | 'ready' | 'error'
   error: string
   songs: Song[]
-  /** Seeded shapes with custom shapes on top. */
+  /** The primary voicing of every chord, used in songs. */
   library: ChordLibrary
-  /** Only the shapes the user added or edited. */
-  custom: ChordLibrary
-  /** Replace the custom shapes. */
-  saveChords: (custom: ChordLibrary) => void
+  /** Every voicing of every chord: seeded lists with custom lists in their place. */
+  voicings: Voicings
+  /** Only the voicing lists the user added or changed. */
+  custom: Voicings
+  /** Replace the custom voicing lists. */
+  saveChords: (custom: Voicings) => void
   /** Save a changed song. `updated` is set here and only moves when content changes. */
   saveSong: (song: Song) => void
   /** Apply a change to the latest saved state of a song, so edits in quick succession all land. */
@@ -48,7 +51,7 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
   const [status, setStatus] = useState<Songbook['status']>('loading')
   const [error, setError] = useState('')
   const [songs, setSongs] = useState<Song[]>([])
-  const [custom, setCustom] = useState<ChordLibrary>({ guitar: {}, ukulele: {} })
+  const [custom, setCustom] = useState<Voicings>({ guitar: {}, ukulele: {} })
   // The latest list, so callbacks stay stable and back-to-back saves see each other.
   const songsRef = useRef<Song[]>([])
 
@@ -84,7 +87,8 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
     }
   }, [adapter, firstRun, fail])
 
-  const library = useMemo(() => fullLibrary(custom), [custom])
+  const voicings = useMemo(() => fullLibrary(custom), [custom])
+  const library = useMemo(() => primaries(voicings), [voicings])
 
   const saveSong = useCallback(
     (next: Song) => {
@@ -119,7 +123,7 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
   )
 
   const saveChords = useCallback(
-    (next: ChordLibrary) => {
+    (next: Voicings) => {
       const c = customChords(next)
       setCustom(c)
       adapter.saveChords(c).catch(fail)
@@ -158,5 +162,5 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
     [custom],
   )
 
-  return { status, error, songs, library, custom, saveChords, saveSong, editSong, patchSong, deleteSong, importFiles, exportZip }
+  return { status, error, songs, library, voicings, custom, saveChords, saveSong, editSong, patchSong, deleteSong, importFiles, exportZip }
 }

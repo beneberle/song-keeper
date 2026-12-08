@@ -72,6 +72,7 @@ export default function App() {
           <ChordLibrary
             songs={book.songs}
             library={book.library}
+            voicings={book.voicings}
             custom={book.custom}
             onSave={book.saveChords}
             notify={notify}

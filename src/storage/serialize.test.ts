@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import fixture from '../../reference/prototype-export.json'
 import { newBar } from '../model/bars.ts'
 import { migrateSong } from '../model/migrate.ts'
-import { seededLibrary } from '../theory/seeder.ts'
+import { seededVoicings } from '../theory/seeder.ts'
 import {
   canonicalSong,
   customChords,
@@ -121,41 +121,72 @@ describe('slugify', () => {
 })
 
 describe('chords.json', () => {
-  it('stores nothing for the seeded library', () => {
-    expect(customChords(seededLibrary())).toEqual({ guitar: {}, ukulele: {} })
-    expect(serializeChords(seededLibrary())).toBe('{\n  "schema": 1,\n  "guitar": {},\n  "ukulele": {}\n}\n')
+  const seed = seededVoicings()
+
+  it('stores nothing for the seeded voicings', () => {
+    expect(customChords(seed)).toEqual({ guitar: {}, ukulele: {} })
+    expect(serializeChords(seed)).toBe('{\n  "schema": 2,\n  "guitar": {},\n  "ukulele": {}\n}\n')
   })
 
-  it('stores added and edited shapes, sorted by root then name', () => {
+  it('stores added and changed lists, one voicing per line, sorted by root then name', () => {
     const lib = fullLibrary({ guitar: {}, ukulele: {} })
-    lib.guitar.Am7 = [-1, 0, 2, 0, 1, 0]
-    lib.guitar.C = [-1, 3, 5, 5, 5, 3]
-    lib.guitar.Cmaj7 = [-1, 3, 2, 0, 0, 0]
+    lib.guitar.Am7b9 = [[-1, 0, 2, 0, 1, 0]]
+    lib.guitar.C = [[-1, 3, 5, 5, 5, 3], [-1, 3, 2, 0, 1, 0]]
+    lib.guitar['Cmaj7#11'] = [[-1, 3, 4, 4, 0, 0]]
     expect(serializeChords(lib)).toBe(`{
-  "schema": 1,
+  "schema": 2,
   "guitar": {
-    "C": [-1, 3, 5, 5, 5, 3],
-    "Cmaj7": [-1, 3, 2, 0, 0, 0],
-    "Am7": [-1, 0, 2, 0, 1, 0]
+    "C": [
+      [-1, 3, 5, 5, 5, 3],
+      [-1, 3, 2, 0, 1, 0]
+    ],
+    "Cmaj7#11": [
+      [-1, 3, 4, 4, 0, 0]
+    ],
+    "Am7b9": [
+      [-1, 0, 2, 0, 1, 0]
+    ]
   },
   "ukulele": {}
 }
 `)
   })
 
-  it('layers custom shapes over the seeded library', () => {
-    const lib = fullLibrary({ guitar: { C: [-1, 3, 5, 5, 5, 3] }, ukulele: {} })
-    expect(lib.guitar.C).toEqual([-1, 3, 5, 5, 5, 3])
-    expect(lib.guitar.D).toEqual(seededLibrary().guitar.D)
+  it('layers custom lists over the seeded voicings', () => {
+    const lib = fullLibrary({ guitar: { C: [[-1, 3, 5, 5, 5, 3]] }, ukulele: {} })
+    expect(lib.guitar.C).toEqual([[-1, 3, 5, 5, 5, 3]])
+    expect(lib.guitar.D).toEqual(seed.guitar.D)
   })
 
-  it('parses chord files, dropping bad entries and seeded duplicates', () => {
+  it('round-trips through the file text', () => {
+    const custom = { guitar: { C: [[-1, 3, 5, 5, 5, 3], [-1, 3, 2, 0, 1, 0]] }, ukulele: { Am7b9: [[0, 0, 0, 0]] } }
+    expect(parseChords(JSON.parse(serializeChords(fullLibrary(custom))))).toEqual(custom)
+  })
+
+  it('parses version 2 lists, dropping bad entries, bad shapes and lists equal to the seeded ones', () => {
     expect(
       parseChords({
-        schema: 1,
-        guitar: { Am7: [-1, 0, 2, 0, 1, 0], D: [-1, -1, 0, 2, 3, 2], Bad: [1, 2], H7: [0, 0, 0, 0, 0, 0], E: [0, 2, 2, 1] },
-        ukulele: { Am7: [0, 0, 0, 0] },
+        schema: 2,
+        guitar: {
+          Am7b9: [[-1, 0, 2, 0, 1, 0], [1, 2]],
+          D: seed.guitar.D,
+          H7: [[0, 0, 0, 0, 0, 0]],
+          E: [[0, 2, 2, 1]],
+          F: [],
+        },
+        ukulele: { Am7b9: [[0, 0, 0, 0]] },
       }),
-    ).toEqual({ guitar: { Am7: [-1, 0, 2, 0, 1, 0] }, ukulele: { Am7: [0, 0, 0, 0] } })
+    ).toEqual({ guitar: { Am7b9: [[-1, 0, 2, 0, 1, 0]] }, ukulele: { Am7b9: [[0, 0, 0, 0]] } })
+  })
+
+  it('upgrades version 1 single shapes: the shape becomes primary, ahead of the seeded voicings', () => {
+    const c = parseChords({
+      schema: 1,
+      guitar: { C: [-1, 3, 5, 5, 5, 3], D: seed.guitar.D[0], Am7b9: [-1, 0, 2, 0, 1, 0] },
+      ukulele: {},
+    })
+    expect(c.guitar.C).toEqual([[-1, 3, 5, 5, 5, 3], ...seed.guitar.C.filter((f) => f.join() !== '-1,3,5,5,5,3')])
+    expect(c.guitar.D).toBeUndefined()
+    expect(c.guitar.Am7b9).toEqual([[-1, 0, 2, 0, 1, 0]])
   })
 })

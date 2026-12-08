@@ -1,8 +1,11 @@
 import { QUALITIES, QUALITY_BY_ID, ROOTS, parseChord, type Quality, type QualityId } from './chords.ts'
-import { INSTRUMENTS, TUNING, type Instrument, type Shape } from './tuning.ts'
+import { SCRAPED_GUITAR } from './scraped.ts'
+import { INSTRUMENTS, TUNING, parseFrets, type Instrument, type Shape } from './tuning.ts'
 
-/** Chord shapes per instrument, keyed by chord-library key (e.g. `C#m`). */
+/** One shape per chord (the primary voicing), per instrument, keyed by chord-library key (e.g. `C#m`). */
 export type ChordLibrary = Record<Instrument, Record<string, Shape>>
+/** Every voicing per chord, primary first, per instrument, keyed by chord-library key. */
+export type Voicings = Record<Instrument, Record<string, Shape[]>>
 
 const X = -1
 
@@ -38,18 +41,25 @@ const MIN_STRINGS = 4
  * Ukulele voicings always use all four strings.
  */
 export function bestVoicing(inst: Instrument, root: number, q: Quality): Shape | null {
+  return rankedVoicings(inst, root, q)[0] ?? null
+}
+
+/**
+ * Every voicing the search accepts, best first. Ties keep search order, so the first is `bestVoicing`.
+ * `reach` is the fret span allowed (3 = a 4-fret window); a wider reach is a fallback for dense chords.
+ */
+export function rankedVoicings(inst: Instrument, root: number, q: Quality, reach = 3): Shape[] {
   const t = TUNING[inst]
   const n = t.length
   const tones = q.tones.map((x) => (x + root) % 12)
   const req = q.req.map((x) => (x + root) % 12)
-  let best: Shape | null = null
-  let bestScore = -1e9
+  const found: { shape: Shape; score: number }[] = []
 
   for (let a = 0; a <= n - MIN_STRINGS; a++) {
     for (let b = a + MIN_STRINGS - 1; b < n; b++) {
       if (inst === 'ukulele' && (a !== 0 || b !== n - 1)) continue
       for (let p = 0; p <= 9; p++) {
-        const opts = p === 0 ? [0, 1, 2, 3, 4] : [p, p + 1, p + 2, p + 3]
+        const opts = Array.from({ length: reach + 1 + (p === 0 ? 1 : 0) }, (_, i) => p + i)
         const frets: Shape = new Array(n).fill(X)
 
         const evaluate = () => {
@@ -66,7 +76,7 @@ export function bestVoicing(inst: Instrument, root: number, q: Quality): Shape |
           if (!fretted.length) return
           const minF = Math.min(...fretted)
           const maxF = Math.max(...fretted)
-          if (maxF - minF > 3) return
+          if (maxF - minF > reach) return
           const countMin = fretted.filter((f) => f === minF).length
           const isBarre = countMin >= 2 && opens === 0
           const fingers = fretted.length - (isBarre ? countMin - 1 : 0)
@@ -76,10 +86,7 @@ export function bestVoicing(inst: Instrument, root: number, q: Quality): Shape |
           let score =
             -(minF > 2 ? (minF - 2) * 0.9 : 0) - mutes * 0.7 - fingers * 0.8 + opens * 0.6 - span * span * 0.3 - (isBarre ? 0.5 : 0)
           if (inst === 'ukulele') score -= fretted.reduce((x, y) => x + y, 0) * 0.1
-          if (score > bestScore) {
-            bestScore = score
-            best = frets.slice()
-          }
+          found.push({ shape: frets.slice(), score })
         }
 
         const recurse = (i: number) => {
@@ -99,7 +106,15 @@ export function bestVoicing(inst: Instrument, root: number, q: Quality): Shape |
       }
     }
   }
-  return best
+  // The same voicing can turn up from two windows; keep its first (best) entry.
+  const seen = new Set<string>()
+  return found
+    .sort((x, y) => y.score - x.score)
+    .map((c) => c.shape)
+    .filter((f) => {
+      const k = f.join()
+      return !seen.has(k) && !!seen.add(k)
+    })
 }
 
 /** An open shape, else (guitar maj, min, 7) an E- or A-shape barre at the lower root fret, ties to E. */
@@ -122,27 +137,82 @@ export function shapeFor(inst: Instrument, root: number, q: Quality): Shape | nu
   return standardShape(inst, root, q) ?? bestVoicing(inst, root, q)
 }
 
-/** The seeded library: 12 roots × maj, min, 7, dim for each instrument. */
-export function seedAll(): ChordLibrary {
-  const out: ChordLibrary = { guitar: {}, ukulele: {} }
+const ALTERNATES_FROM_SEARCH = 3
+const sameShape = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x, i) => x === b[i])
+const lowestFret = (f: Shape) => Math.min(...f.filter((x) => x > 0), 99)
+
+/** Search results at new positions up the neck, for chords with no scraped voicings. */
+function searchAlternates(primary: Shape, ranked: Shape[]): Shape[] {
+  const out: Shape[] = []
+  const used = new Set([lowestFret(primary)])
+  for (const f of ranked) {
+    if (out.length >= ALTERNATES_FROM_SEARCH) break
+    const at = lowestFret(f)
+    if (used.has(at) || sameShape(f, primary)) continue
+    used.add(at)
+    out.push(f)
+  }
+  return out
+}
+
+/** Voicings with a one-fret wider reach, for dense chords (e.g. ukulele maj9) the normal search misses. */
+const stretched = (inst: Instrument, root: number, q: Quality): Shape[] => rankedVoicings(inst, root, q, 4)
+
+const scraped = (key: string): Shape[] =>
+  (SCRAPED_GUITAR[key] ?? []).map((t) => parseFrets(t, TUNING.guitar.length)).filter((f): f is Shape => f !== null)
+
+/**
+ * All seeded voicings for one chord, primary first, without duplicates.
+ * Core qualities keep the curated, barre or searched primary. Guitar chords add the scraped
+ * voicings, and other qualities lead with the first of them. Chords without scraped voicings
+ * add search results at other positions on the neck.
+ */
+export function seedVoicings(inst: Instrument, root: number, q: Quality): Shape[] {
+  const fromSite = inst === 'guitar' ? scraped(ROOTS[root] + q.suffix) : []
+  const primary =
+    (q.core ? shapeFor(inst, root, q) : null) ?? fromSite[0] ?? bestVoicing(inst, root, q) ?? stretched(inst, root, q)[0]
+  if (!primary) return []
+  let rest = fromSite.length ? fromSite : searchAlternates(primary, rankedVoicings(inst, root, q))
+  if (!rest.length) rest = searchAlternates(primary, stretched(inst, root, q))
+  const out = [primary]
+  for (const f of rest) if (!out.some((g) => sameShape(f, g))) out.push(f)
+  return out
+}
+
+/** The seeded voicings: 12 roots × every quality for each instrument. */
+export function seedAllVoicings(): Voicings {
+  const out: Voicings = { guitar: {}, ukulele: {} }
   for (const inst of INSTRUMENTS)
     for (let r = 0; r < 12; r++)
       for (const q of QUALITIES) {
-        const f = shapeFor(inst, r, q)
-        if (f) out[inst][ROOTS[r] + q.suffix] = f
+        const list = seedVoicings(inst, r, q)
+        if (list.length) out[inst][ROOTS[r] + q.suffix] = list
       }
   return out
 }
 
-let seeded: ChordLibrary | null = null
-/** The seeded library, computed once. Treat the result as read-only. */
-export function seededLibrary(): ChordLibrary {
-  return (seeded ??= seedAll())
+/** The primary voicing of every chord. */
+export function primaries(v: Voicings): ChordLibrary {
+  const out: ChordLibrary = { guitar: {}, ukulele: {} }
+  for (const inst of INSTRUMENTS)
+    for (const [key, list] of Object.entries(v[inst])) if (list.length) out[inst][key] = list[0]
+  return out
 }
 
-/** The seeded shape for a library key, or null for slash chords and unknown qualities. */
+let seededV: Voicings | null = null
+let seeded: ChordLibrary | null = null
+/** The seeded voicings, computed once. Treat the result as read-only. */
+export function seededVoicings(): Voicings {
+  return (seededV ??= seedAllVoicings())
+}
+/** The seeded primary shapes, computed once. Treat the result as read-only. */
+export function seededLibrary(): ChordLibrary {
+  return (seeded ??= primaries(seededVoicings()))
+}
+
+/** The seeded primary shape for a library key, or null for slash chords and unknown qualities. */
 export function defaultFrets(inst: Instrument, key: string): Shape | null {
   const p = parseChord(key)
   if (!p || !p.qual || p.bass !== null) return null
-  return shapeFor(inst, p.root, QUALITY_BY_ID[p.qual])
+  return seededLibrary()[inst][ROOTS[p.root] + QUALITY_BY_ID[p.qual].suffix]?.slice() ?? null
 }

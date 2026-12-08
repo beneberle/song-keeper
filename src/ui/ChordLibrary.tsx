@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sectionChords } from '../model/bars.ts'
 import { lyricChordNames } from '../model/lyrics.ts'
-import type { ChordLibrary as Library, Instrument, Song } from '../model/types.ts'
+import type { ChordLibrary as Library, Instrument, Song, Voicings } from '../model/types.ts'
 import { QUALITIES, ROOTS, parseChord, type QualityId } from '../theory/chords.ts'
 import {
   STANDARD_KEYS,
@@ -9,16 +9,23 @@ import {
   editedCount,
   isStandardKey,
   missingKeys,
-  removeShape,
+  addVoicing,
+  editVoicing,
+  makePrimary,
+  removeVoicing,
+  resetChord,
   resetToSeeded,
   setShape,
   shapeSource,
   sortKeys,
 } from '../theory/library.ts'
 import { defaultFrets } from '../theory/seeder.ts'
+import type { Shape } from '../theory/tuning.ts'
 import { formatFrets, parseFrets, stringCount } from '../theory/tuning.ts'
 import { ChordDiagram } from './ChordDiagram.tsx'
 import { Segmented } from './controls.tsx'
+
+const CORE_IDS = new Set<QualityId>(QUALITIES.filter((q) => q.core).map((q) => q.id))
 
 const INSTRUMENT_OPTIONS = [
   { value: 'guitar', label: 'Guitar' },
@@ -31,22 +38,27 @@ const example = (inst: Instrument) => (inst === 'guitar' ? 'x,0,2,0,1,0' : '0,2,
 const songChordNames = (songs: readonly Song[]): string[] =>
   songs.flatMap((s) => s.sections.flatMap((sec) => [...sectionChords(sec, s.time), ...lyricChordNames(sec.lyrics)]))
 
+type QualityFilter = QualityId | 'all' | 'core'
+
 export function ChordLibrary({
   songs,
   library,
+  voicings,
   custom,
   onSave,
   notify,
 }: {
   songs: readonly Song[]
   library: Library
-  custom: Library
-  onSave: (custom: Library) => void
+  voicings: Voicings
+  custom: Voicings
+  onSave: (custom: Voicings) => void
   notify: (msg: string) => void
 }) {
   const [inst, setInst] = useState<Instrument>('guitar')
-  const [quality, setQuality] = useState<QualityId | 'all'>('all')
-  const [editing, setEditing] = useState<string | null>(null)
+  const [quality, setQuality] = useState<QualityFilter>('core')
+  /** The chord whose voicings panel is open. */
+  const [open, setOpen] = useState<string | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
   const [newName, setNewName] = useState('')
   const [newFrets, setNewFrets] = useState('')
@@ -57,57 +69,76 @@ export function ChordLibrary({
   const missing = missingKeys(songChordNames(songs), library, inst)
   const n = stringCount(inst)
 
-  const save = (key: string, text: string): boolean => {
+  const read = (text: string): Shape | null => {
     const f = parseFrets(text, n)
-    if (!f) {
-      notify(`Enter ${n} values, like ${example(inst)}.`)
-      return false
-    }
-    onSave(setShape(custom, inst, key, f))
-    return true
+    if (!f) notify(`Enter ${n} values, like ${example(inst)}.`)
+    return f
   }
 
   const addChord = () => {
     const key = chordKeyFor(newName)
     if (!key) {
-      notify('Enter a chord name without a slash, like Am7.')
+      notify('Enter a chord name without a slash, like Cmaj7#11.')
       return
     }
-    const existed = key in shapes
-    if (save(key, newFrets)) {
-      notify(existed ? `Updated ${key}.` : `Added ${key}.`)
+    const f = read(newFrets)
+    if (f) {
+      const existed = key in shapes
+      onSave(existed ? addVoicing(custom, inst, key, f) : setShape(custom, inst, key, f))
+      notify(existed ? `Added a voicing to ${key}.` : `Added ${key}.`)
+      setOpen(key)
       setNewName('')
       setNewFrets('')
     }
   }
 
-  const card = (key: string) => (
-    <ChordCard
-      key={key}
-      inst={inst}
-      chordKey={key}
-      shape={shapes[key] ?? null}
-      source={shapeSource(custom, inst, key)}
-      editing={editing === key}
-      onEdit={() => setEditing(key)}
-      onCancel={() => setEditing(null)}
-      onSave={(text) => save(key, text) && setEditing(null)}
-      onSeeded={() => {
-        onSave(removeShape(custom, inst, key))
-        setEditing(null)
-      }}
-      onRemove={() => {
-        onSave(removeShape(custom, inst, key))
-        setEditing(null)
-        notify(`Removed ${key}.`)
-      }}
-    />
-  )
+  const card = (key: string) => {
+    const list = voicings[inst][key] ?? []
+    const isOpen = open === key
+    return [
+      <ChordCard
+        key={key}
+        chordKey={key}
+        shape={shapes[key] ?? null}
+        count={list.length}
+        source={shapeSource(custom, inst, key)}
+        open={isOpen}
+        onToggle={() => setOpen(isOpen ? null : key)}
+      />,
+      isOpen && (
+        <VoicingPanel
+          key={key + '-voicings'}
+          inst={inst}
+          chordKey={key}
+          list={list}
+          source={shapeSource(custom, inst, key)}
+          read={read}
+          onClose={() => setOpen(null)}
+          onEdit={(i, f) => onSave(editVoicing(custom, inst, key, i, f))}
+          onAdd={(f) => {
+            onSave(addVoicing(custom, inst, key, f))
+            notify(`Added a voicing to ${key}.`)
+          }}
+          onPrimary={(i) => {
+            onSave(makePrimary(custom, inst, key, i))
+            notify(`${key} now uses that voicing in songs.`)
+          }}
+          onRemove={(i) => onSave(removeVoicing(custom, inst, key, i))}
+          onReset={() => {
+            onSave(resetChord(custom, inst, key))
+            if (!defaultFrets(inst, key)) setOpen(null)
+            notify(defaultFrets(inst, key) ? `${key} is back to its seeded voicings.` : `Removed ${key}.`)
+          }}
+        />
+      ),
+    ]
+  }
 
   const visible = (key: string) => {
     if (quality === 'all') return true
-    const p = parseChord(key)
-    return p?.qual === quality
+    const q = parseChord(key)?.qual
+    if (quality === 'core') return !!q && CORE_IDS.has(q)
+    return q === quality
   }
 
   return (
@@ -121,12 +152,15 @@ export function ChordLibrary({
           options={INSTRUMENT_OPTIONS}
           onChange={(v) => {
             setInst(v)
-            setEditing(null)
+            setOpen(null)
             setConfirmReset(false)
           }}
         />
       </div>
       <div className="row filters" role="group" aria-label="Quality">
+        <button type="button" className="chip" aria-pressed={quality === 'core'} onClick={() => setQuality('core')}>
+          Core
+        </button>
         <button type="button" className="chip" aria-pressed={quality === 'all'} onClick={() => setQuality('all')}>
           All
         </button>
@@ -140,8 +174,10 @@ export function ChordLibrary({
       <section className="card">
         <h3>Chord seeder</h3>
         <p className="small muted">
-          {Object.keys(shapes).length} {inst} chords: a shape for every root in major, minor, 7th and diminished, plus your own.
-          {edited ? ` ${edited} seeded shape${edited === 1 ? ' is' : 's are'} edited.` : ''} Edit any shape, or add chords below.
+          {Object.keys(shapes).length} {inst} chords: every root in {QUALITIES.length} qualities, plus your own. Each chord has a
+          primary voicing, used in songs, and alternates you can switch to.
+          {edited ? ` ${edited} seeded chord${edited === 1 ? ' is' : 's are'} changed.` : ''} Open a chord's voicings to edit,
+          add or reorder them.
         </p>
         <div className="row">
           {confirmReset ? (
@@ -152,7 +188,7 @@ export function ChordLibrary({
                 onClick={() => {
                   onSave(resetToSeeded(custom, inst))
                   setConfirmReset(false)
-                  notify(`Reset ${edited} ${inst} chord${edited === 1 ? '' : 's'} to seeded shapes.`)
+                  notify(`Reset ${edited} ${inst} chord${edited === 1 ? '' : 's'} to seeded voicings.`)
                 }}
               >
                 Yes, reset {edited} chord{edited === 1 ? '' : 's'}
@@ -163,7 +199,7 @@ export function ChordLibrary({
             </>
           ) : (
             <button type="button" className="btn danger" disabled={!edited} onClick={() => setConfirmReset(true)}>
-              Reset {inst} chords to seeded shapes
+              Reset {inst} chords to seeded voicings
             </button>
           )}
         </div>
@@ -199,6 +235,7 @@ export function ChordLibrary({
 
       {ROOTS.map((root) => {
         const keys = STANDARD_KEYS.filter((k) => parseChord(k)?.root === ROOTS.indexOf(root) && visible(k))
+        if (!keys.length) return null
         return (
           <section key={root} aria-label={`${root} chords`}>
             <h2 className="rootlabel">{root}</h2>
@@ -207,7 +244,7 @@ export function ChordLibrary({
         )
       })}
 
-      {quality === 'all' && extras.length > 0 && (
+      {(quality === 'all' || quality === 'core') && extras.length > 0 && (
         <section aria-label="Your own chords">
           <h2 className="rootlabel">Your own chords</h2>
           <div className="cgrid">{extras.map(card)}</div>
@@ -227,7 +264,7 @@ export function ChordLibrary({
               <label className="f" htmlFor="nc-name">
                 Name
               </label>
-              <input id="nc-name" type="text" placeholder="Am7" value={newName} onChange={(e) => setNewName(e.target.value)} />
+              <input id="nc-name" type="text" placeholder="Cmaj7#11" value={newName} onChange={(e) => setNewName(e.target.value)} />
             </div>
             <div className="field">
               <label className="f" htmlFor="nc-frets">
@@ -253,76 +290,158 @@ export function ChordLibrary({
 }
 
 function ChordCard({
-  inst,
   chordKey,
   shape,
+  count,
   source,
-  editing,
-  onEdit,
-  onCancel,
-  onSave,
-  onSeeded,
-  onRemove,
+  open,
+  onToggle,
 }: {
-  inst: Instrument
   chordKey: string
-  shape: number[] | null
+  shape: Shape | null
+  count: number
   source: 'seeded' | 'edited' | 'added'
-  editing: boolean
-  onEdit: () => void
-  onCancel: () => void
-  onSave: (text: string) => void
-  onSeeded: () => void
-  onRemove: () => void
+  open: boolean
+  onToggle: () => void
 }) {
-  const current = shape ? formatFrets(shape).replace(/ /g, ',') : ''
-  const [text, setText] = useState(current)
-  const hasSeed = defaultFrets(inst, chordKey) !== null
   return (
-    <div className={'chordcard' + (source === 'seeded' ? '' : ' custom')}>
+    <div className={'chordcard' + (source === 'seeded' ? '' : ' custom') + (open ? ' open' : '')}>
       <ChordDiagram name={chordKey} shape={shape} />
       <div className="small muted mono">{shape ? formatFrets(shape) : 'missing'}</div>
       {source !== 'seeded' && <div className="badge">{source}</div>}
-      {editing ? (
-        <form
-          className="cedit"
-          onSubmit={(e) => {
-            e.preventDefault()
-            onSave(text)
-          }}
-        >
-          <input type="text" value={text} aria-label={`Frets for ${chordKey}`} autoFocus onChange={(e) => setText(e.target.value)} />
-          <div className="acts">
-            <button type="submit" className="btn sm primary">
-              Save
-            </button>
-            {source === 'edited' && hasSeed && (
-              <button type="button" className="btn sm" onClick={onSeeded}>
-                Seeded
-              </button>
-            )}
-            {source === 'added' && (
-              <button type="button" className="btn sm danger" onClick={onRemove}>
-                Remove
-              </button>
-            )}
-            <button type="button" className="btn sm" onClick={onCancel}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : (
-        <div className="acts">
-          <button type="button" className="btn sm" aria-label={`Edit ${chordKey}`}
-            onClick={() => {
-              setText(current)
-              onEdit()
-            }}
-          >
-            Edit
-          </button>
-        </div>
-      )}
+      <div className="acts">
+        <button type="button" className="btn sm" aria-expanded={open} aria-label={`${chordKey}: ${count} voicing${count === 1 ? '' : 's'}`} onClick={onToggle}>
+          {count} voicing{count === 1 ? '' : 's'}
+        </button>
+      </div>
     </div>
+  )
+}
+
+/** Every voicing of one chord, primary first, with edit, reorder, remove and add. */
+function VoicingPanel({
+  inst,
+  chordKey,
+  list,
+  source,
+  read,
+  onClose,
+  onEdit,
+  onAdd,
+  onPrimary,
+  onRemove,
+  onReset,
+}: {
+  inst: Instrument
+  chordKey: string
+  list: readonly Shape[]
+  source: 'seeded' | 'edited' | 'added'
+  read: (text: string) => Shape | null
+  onClose: () => void
+  onEdit: (i: number, f: Shape) => void
+  onAdd: (f: Shape) => void
+  onPrimary: (i: number) => void
+  onRemove: (i: number) => void
+  onReset: () => void
+}) {
+  const [editing, setEditing] = useState<number | null>(null)
+  const [text, setText] = useState('')
+  const [adding, setAdding] = useState('')
+  const seeded = defaultFrets(inst, chordKey) !== null
+  const canRemove = list.length > 1 || !seeded
+  return (
+    <section className="card voicings" aria-label={`${chordKey} voicings`}>
+      <div className="row">
+        <h3>
+          {chordKey} <span className="muted small">{list.length} voicing{list.length === 1 ? '' : 's'}</span>
+        </h3>
+        <div className="spacer" />
+        {source !== 'seeded' && (
+          <button type="button" className="btn sm" onClick={onReset}>
+            {seeded ? 'Back to seeded voicings' : 'Remove chord'}
+          </button>
+        )}
+        <button type="button" className="btn sm" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <div className="vgrid">
+        {list.map((f, i) => (
+          <div key={f.join()} className={'chordcard' + (i === 0 ? ' primary' : '')}>
+            <ChordDiagram name={i === 0 ? 'Primary' : `#${i + 1}`} shape={f} />
+            <div className="small muted mono">{formatFrets(f)}</div>
+            {editing === i ? (
+              <form
+                className="cedit"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const g = read(text)
+                  if (g) {
+                    onEdit(i, g)
+                    setEditing(null)
+                  }
+                }}
+              >
+                <input type="text" value={text} aria-label={`Frets for ${chordKey} voicing ${i + 1}`} autoFocus onChange={(e) => setText(e.target.value)} />
+                <div className="acts">
+                  <button type="submit" className="btn sm primary">
+                    Save
+                  </button>
+                  <button type="button" className="btn sm" onClick={() => setEditing(null)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="acts">
+                {i > 0 && (
+                  <button type="button" className="btn sm" aria-label={`Make voicing ${i + 1} the primary ${chordKey}`} onClick={() => onPrimary(i)}>
+                    Make primary
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn sm"
+                  aria-label={`Edit ${chordKey} voicing ${i + 1}`}
+                  onClick={() => {
+                    setText(formatFrets(f).replace(/ /g, ','))
+                    setEditing(i)
+                  }}
+                >
+                  Edit
+                </button>
+                {canRemove && (
+                  <button type="button" className="btn sm danger" aria-label={`Remove ${chordKey} voicing ${i + 1}`} onClick={() => onRemove(i)}>
+                    Remove
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const f = read(adding)
+          if (f) {
+            onAdd(f)
+            setAdding('')
+          }
+        }}
+      >
+        <input
+          type="text"
+          placeholder={example(inst)}
+          aria-label={`New ${chordKey} voicing, low string first`}
+          value={adding}
+          onChange={(e) => setAdding(e.target.value)}
+        />
+        <button type="submit" className="btn sm">
+          Add voicing
+        </button>
+      </form>
+    </section>
   )
 }

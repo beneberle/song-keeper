@@ -1,4 +1,4 @@
-import type { ChordLibrary, Song } from '../model/types.ts'
+import type { Voicings, Song } from '../model/types.ts'
 
 /**
  * The only way the app reads and writes songs and chords.
@@ -14,10 +14,10 @@ export interface StorageAdapter {
   loadSong(id: string): Promise<Song | null>
   saveSong(song: Song): Promise<void>
   deleteSong(id: string): Promise<void>
-  /** Custom chord shapes only (added or edited). Merge with `fullLibrary` for display. */
-  loadChords(): Promise<ChordLibrary>
+  /** Custom voicing lists only (added or changed chords). Merge with `fullLibrary` for display. */
+  loadChords(): Promise<Voicings>
   /** Stores only the shapes that differ from the seeded library. */
-  saveChords(lib: ChordLibrary): Promise<void>
+  saveChords(lib: Voicings): Promise<void>
 }
 
 export const bySongTitle = (a: Song, b: Song): number =>

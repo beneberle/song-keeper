@@ -28,7 +28,7 @@ describe('file names', () => {
 
 describe('exportAll', () => {
   const songs = [lantern, song('z', 'Morning Light', 7)]
-  const custom = { guitar: { Am7: [-1, 0, 2, 0, 1, 0] }, ukulele: {} }
+  const custom = { guitar: { Am7b9: [[-1, 0, 2, 0, 1, 0]] }, ukulele: {} }
 
   it('zips songs/*.json and chords.json', () => {
     const files = unzipText(exportAll(songs, custom))
@@ -60,10 +60,10 @@ describe('readImportFiles', () => {
   })
 
   it('round-trips an exportAll zip', () => {
-    const zip = exportAll([lantern], { guitar: {}, ukulele: { Am7: [0, 0, 0, 0] } })
+    const zip = exportAll([lantern], { guitar: {}, ukulele: { Am7b9: [[0, 0, 0, 0]] } })
     const bundle = readImportFiles([{ name: 'songbook.zip', data: zip }])
     expect(bundle.songs.map(migrateSong)).toEqual([lantern])
-    expect(bundle.chords).toEqual({ guitar: {}, ukulele: { Am7: [0, 0, 0, 0] } })
+    expect(bundle.chords).toEqual({ guitar: {}, ukulele: { Am7b9: [[0, 0, 0, 0]] } })
   })
 
   it('reads several song files and reports bad ones', () => {
@@ -114,9 +114,12 @@ describe('mergeSongs', () => {
 })
 
 describe('mergeChords', () => {
-  it('lets incoming shapes replace existing ones', () => {
-    expect(mergeChords({ guitar: { A: [0, 0, 0, 0, 0, 0], B: [1, 1, 1, 1, 1, 1] }, ukulele: {} }, { guitar: { A: [2, 2, 2, 2, 2, 2] }, ukulele: {} })).toEqual({
-      guitar: { A: [2, 2, 2, 2, 2, 2], B: [1, 1, 1, 1, 1, 1] },
+  it('lets incoming lists replace existing ones', () => {
+    const a = [[0, 0, 0, 0, 0, 0]]
+    const b = [[1, 1, 1, 1, 1, 1]]
+    const a2 = [[2, 2, 2, 2, 2, 2], [0, 0, 0, 0, 0, 0]]
+    expect(mergeChords({ guitar: { A: a, B: b }, ukulele: {} }, { guitar: { A: a2 }, ukulele: {} })).toEqual({
+      guitar: { A: a2, B: b },
       ukulele: {},
     })
   })

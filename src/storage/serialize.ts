@@ -1,8 +1,9 @@
 import { trimBars } from '../model/bars.ts'
 import { migrateSong } from '../model/migrate.ts'
-import { SCHEMA, type Bar, type ChordLibrary, type Cols, type Section, type Song } from '../model/types.ts'
+import { SCHEMA, type Bar, type Cols, type Section, type Song, type Voicings } from '../model/types.ts'
 import { parseChord } from '../theory/chords.ts'
-import { seededLibrary } from '../theory/seeder.ts'
+import { customVoicings, emptyVoicings, fullVoicings, sortKeys } from '../theory/library.ts'
+import { seededVoicings } from '../theory/seeder.ts'
 import { INSTRUMENTS, stringCount, type Shape } from '../theory/tuning.ts'
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
@@ -118,46 +119,26 @@ export function slugify(title: string): string {
 
 // ---------- chords.json ----------
 
-const emptyLibrary = (): ChordLibrary => ({ guitar: {}, ukulele: {} })
+/**
+ * Version of `chords.json`. 1 held one shape per chord; 2 holds a list of voicings per chord, primary first.
+ * Song files keep their own `SCHEMA`.
+ */
+export const CHORDS_SCHEMA = 2
 
-const sameShape = (a: readonly number[] | undefined, b: readonly number[]) =>
-  !!a && a.length === b.length && a.every((x, i) => x === b[i])
+/** Only the voicing lists that differ from the seeded ones: user-added or changed chords. */
+export const customChords = (v: Voicings): Voicings => customVoicings(v)
 
-/** Only the shapes that differ from the seeded library: user-added or edited chords. */
-export function customChords(lib: ChordLibrary): ChordLibrary {
-  const seed = seededLibrary()
-  const out = emptyLibrary()
-  for (const inst of INSTRUMENTS)
-    for (const [key, shape] of Object.entries(lib[inst] ?? {}))
-      if (!sameShape(seed[inst][key], shape)) out[inst][key] = shape.slice()
-  return out
-}
+/** The voicings the app uses: the seeded lists with custom lists in their place. */
+export const fullLibrary = (custom: Voicings): Voicings => fullVoicings(custom)
 
-/** The library the app uses: the seeded shapes with custom shapes on top. */
-export function fullLibrary(custom: ChordLibrary): ChordLibrary {
-  const seed = seededLibrary()
-  const out = emptyLibrary()
+/** The text of `data/chords.json`: custom voicing lists only, one shape per line, keys by root. */
+export function serializeChords(v: Voicings): string {
+  const custom = customVoicings(v)
+  const doc: { [key: string]: Json } = { schema: CHORDS_SCHEMA }
   for (const inst of INSTRUMENTS) {
-    for (const [key, shape] of Object.entries(seed[inst])) out[inst][key] = shape.slice()
-    for (const [key, shape] of Object.entries(custom[inst] ?? {})) out[inst][key] = shape.slice()
-  }
-  return out
-}
-
-/** Chord keys sorted by root (C first), then by name, so the file order never depends on edit order. */
-function sortChordKeys(keys: string[]): string[] {
-  const rank = (k: string) => parseChord(k)?.root ?? 12
-  return keys.sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0))
-}
-
-/** The text of `data/chords.json`: custom shapes only. */
-export function serializeChords(lib: ChordLibrary): string {
-  const custom = customChords(lib)
-  const doc: { [key: string]: Json } = { schema: SCHEMA }
-  for (const inst of INSTRUMENTS) {
-    const shapes: { [key: string]: Json } = {}
-    for (const key of sortChordKeys(Object.keys(custom[inst]))) shapes[key] = custom[inst][key]
-    doc[inst] = shapes
+    const lists: { [key: string]: Json } = {}
+    for (const key of sortKeys(Object.keys(custom[inst]))) lists[key] = custom[inst][key]
+    doc[inst] = lists
   }
   return stringify(doc)
 }
@@ -165,16 +146,27 @@ export function serializeChords(lib: ChordLibrary): string {
 const isShape = (v: unknown, strings: number): v is Shape =>
   Array.isArray(v) && v.length === strings && v.every((x) => Number.isInteger(x) && x >= -1 && x <= 24)
 
-/** Read a chords file, or the `chords` of a prototype export. Invalid entries are dropped. Returns custom shapes only. */
-export function parseChords(data: unknown): ChordLibrary {
-  const out = emptyLibrary()
+/**
+ * Read a chords file (either version), the stored copy, or the `chords` of a prototype export.
+ * A single shape (version 1) becomes the primary, ahead of the remaining seeded voicings.
+ * Invalid entries are dropped. Returns custom lists only.
+ */
+export function parseChords(data: unknown): Voicings {
+  const out = emptyVoicings()
   if (typeof data !== 'object' || data === null) return out
   const d = data as Record<string, unknown>
   for (const inst of INSTRUMENTS) {
-    const shapes = d[inst]
-    if (typeof shapes !== 'object' || shapes === null) continue
-    for (const [key, shape] of Object.entries(shapes))
-      if (isShape(shape, stringCount(inst)) && parseChord(key)) out[inst][key] = shape.slice()
+    const entries = d[inst]
+    if (typeof entries !== 'object' || entries === null) continue
+    const n = stringCount(inst)
+    for (const [key, value] of Object.entries(entries)) {
+      if (!parseChord(key)) continue
+      if (isShape(value, n)) out[inst][key] = [value.slice(), ...(seededVoicings()[inst][key] ?? [])]
+      else if (Array.isArray(value)) {
+        const list = value.filter((s): s is Shape => isShape(s, n)).map((s) => s.slice())
+        if (list.length) out[inst][key] = list
+      }
+    }
   }
-  return customChords(out)
+  return customVoicings(out)
 }

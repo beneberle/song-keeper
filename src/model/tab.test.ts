@@ -85,8 +85,8 @@ describe('barTab', () => {
   })
 
   it('reports chords without a shape and leaves their columns empty', () => {
-    const b = barTab(whole('Am7'), '4/4', 'strum', 0, 'guitar', lookup('guitar'))
-    expect(b.missing).toEqual(['Am7'])
+    const b = barTab(whole('Am7b9'), '4/4', 'strum', 0, 'guitar', lookup('guitar'))
+    expect(b.missing).toEqual(['Am7b9'])
     expect(b.cols.flat().every((c) => c === '')).toBe(true)
   })
 
