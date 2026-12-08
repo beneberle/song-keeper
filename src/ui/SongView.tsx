@@ -218,9 +218,6 @@ export function SongView({
           {song.capo ? `, shapes in ${keys.shape}` : ''}.
         </span>
         <span className="spacer" />
-        <button type="button" className="btn sm" onClick={() => window.print()}>
-          Print
-        </button>
         <button
           type="button"
           className="btn sm"
@@ -239,8 +236,9 @@ export function SongView({
             id: song.id,
             view: { instrument: song.instrument, transpose: song.transpose, capo: song.capo, lyricChords: song.lyricChords },
           })}
+          title="Open a printable page in a new tab"
         >
-          Printable page
+          Print
         </a>
         <button
           type="button"

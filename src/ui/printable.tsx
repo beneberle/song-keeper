@@ -15,7 +15,8 @@ const LIGHT = `:root,:root:root{color-scheme:light;--bg:#fff;--panel:#fff;--ink:
 @media (prefers-color-scheme: dark){:root,:root:root{color-scheme:light;--bg:#fff;--panel:#fff;--ink:#111;--muted:#555;--line:#bbb;--accent:#0f6b66;--chord:#a8330f}}
 body{margin:24px auto;max-width:${PAGE_WIDTH}px;padding:0 16px}
 .card{border:0;padding:0;margin:0}
-*{box-sizing:border-box}`
+*{box-sizing:border-box}
+.printbar{justify-content:flex-end;margin-bottom:8px}`
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -47,6 +48,7 @@ ${LIGHT}
 </style>
 </head>
 <body>
+<div class="row noprint printbar"><button type="button" class="btn sm" onclick="window.print()">Print</button></div>
 ${body}
 </body>
 </html>
