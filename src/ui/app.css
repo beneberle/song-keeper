@@ -207,14 +207,17 @@ nav a.acctlink {
     display: none;
   }
   #top .in {
-    gap: 4px;
-    padding: 10px 12px;
+    gap: 2px;
+    padding: 10px 10px;
   }
   .brand {
-    font-size: 1.05rem;
+    font-size: 0.98rem;
   }
   nav a {
-    padding: 8px 9px;
+    padding: 8px 6px;
+  }
+  nav a.acctlink {
+    padding: 8px 7px;
   }
   nav {
     gap: 2px;
