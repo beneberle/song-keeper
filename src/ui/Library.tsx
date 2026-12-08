@@ -110,7 +110,7 @@ export function Library({
         <p className="muted">{songs.length ? 'No songs match.' : 'No songs yet. Add your first one, or import song files.'}</p>
       )}
 
-      <section className="card">
+      <section className="card library-files">
         <h3>Song files</h3>
         <p className="small muted">
           Export a zip of <code>songs/*.json</code> and <code>chords.json</code> as a backup.
