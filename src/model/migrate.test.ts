@@ -3,9 +3,9 @@ import fixture from '../../reference/prototype-export.json'
 import { changeTime, migrateSong } from './migrate.ts'
 
 describe('migrateSong', () => {
-  it('leaves every song in the prototype export unchanged apart from adding schema', () => {
+  it('leaves every song in the prototype export unchanged apart from adding schema and tablature', () => {
     for (const raw of fixture.songs) {
-      expect(migrateSong(raw)).toEqual({ ...raw, schema: 1 })
+      expect(migrateSong(raw)).toEqual({ ...raw, schema: 1, tablature: true })
     }
   })
 
@@ -41,9 +41,14 @@ describe('migrateSong', () => {
 
   it('defaults year, time and lyricChords', () => {
     const s = migrateSong({ id: 'a', title: 'Old', sections: [] })
-    expect(s).toMatchObject({ year: '', time: '4/4', lyricChords: true, schema: 1 })
+    expect(s).toMatchObject({ year: '', time: '4/4', lyricChords: true, tablature: true, schema: 1 })
     expect(s.sections).toHaveLength(1)
     expect(s.sections[0].bars).toHaveLength(1)
+  })
+
+  it('defaults tablature on and keeps it off when it was turned off', () => {
+    expect(migrateSong({ id: 'a' }).tablature).toBe(true)
+    expect(migrateSong({ id: 'a', tablature: false }).tablature).toBe(false)
   })
 
   it('keeps lyricChords off when it was turned off', () => {

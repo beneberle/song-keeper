@@ -71,6 +71,7 @@ export function canonicalSong(song: Song, { trim = true }: CanonicalOptions = {}
     transpose: song.transpose,
     instrument: song.instrument,
     lyricChords: song.lyricChords,
+    tablature: song.tablature,
     favorite: song.favorite,
     tags: song.tags.slice(),
     updated: song.updated,

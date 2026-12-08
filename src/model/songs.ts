@@ -31,6 +31,7 @@ export function newSong(now: number = Date.now(), id: string = uid()): Song {
     transpose: 0,
     instrument: 'guitar',
     lyricChords: true,
+    tablature: true,
     tags: [],
     favorite: false,
     sections: [newSection('Verse', '4/4')],

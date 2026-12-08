@@ -312,7 +312,8 @@ input[type='search'] {
 .chip.tall {
   min-height: 40px;
 }
-button.chip[aria-pressed='true'] {
+button.chip[aria-pressed='true'],
+button.chip[aria-checked='true'] {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);

@@ -48,12 +48,15 @@ export function SongSheet({
   // Each section in order with repeats resolved. Content plays in full the first time; later times are marked as repeats.
   const order = arrangement(song)
   const hasRepeats = order.some((o) => o.repeat)
-  const tabs = order
-    .filter((o) => !o.repeat)
-    .map((o) => o.sec)
-    .filter((sec) => sectionChords(sec, song.time).length > 0 || sec.tab[inst])
-    .map((sec) => ({ sec, blocks: sectionTab(sec, song.time, steps, inst, lookup) }))
-    .filter((t) => t.blocks.length > 0)
+  // Songs with tablature turned off in the editor have no Tablature part.
+  const tabs = !song.tablature
+    ? []
+    : order
+        .filter((o) => !o.repeat)
+        .map((o) => o.sec)
+        .filter((sec) => sectionChords(sec, song.time).length > 0 || sec.tab[inst])
+        .map((sec) => ({ sec, blocks: sectionTab(sec, song.time, steps, inst, lookup) }))
+        .filter((t) => t.blocks.length > 0)
   const lyrics = order.filter((o) => o.sec.lyrics.trim())
 
   const sub = [

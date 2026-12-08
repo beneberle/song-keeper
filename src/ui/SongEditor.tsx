@@ -117,6 +117,15 @@ export function SongEditor({
             onBlur={() => setTagText(parseTags(tagText).join(', '))}
           />
         </Field>
+        <button
+          type="button"
+          role="switch"
+          className="chip tall"
+          aria-checked={song.tablature}
+          onClick={() => set({ tablature: !song.tablature })}
+        >
+          Use tablature
+        </button>
       </section>
 
       {song.sections.map((sec, i) => {

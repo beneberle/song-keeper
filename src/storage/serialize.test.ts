@@ -51,7 +51,7 @@ describe('serializeSong', () => {
     expect(serializeSong(shuffled)).toBe(text)
     expect(Object.keys(JSON.parse(text))).toEqual([
       'schema', 'id', 'title', 'artist', 'year', 'key', 'mode', 'time', 'capo', 'transpose',
-      'instrument', 'lyricChords', 'favorite', 'tags', 'updated', 'sections',
+      'instrument', 'lyricChords', 'tablature', 'favorite', 'tags', 'updated', 'sections',
     ])
     expect(Object.keys(JSON.parse(text).sections[0])).toEqual(['id', 'name', 'pattern', 'bars', 'lyrics', 'tab'])
   })

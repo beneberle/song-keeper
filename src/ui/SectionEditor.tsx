@@ -143,7 +143,7 @@ export function SectionEditor({
 
       <LyricsField sec={sec} song={song} onChange={(lyrics) => edit((s) => ({ ...s, lyrics }))} />
 
-      <TabField song={song} sec={sec} library={library} edit={edit} />
+      {song.tablature && <TabField song={song} sec={sec} library={library} edit={edit} />}
     </section>
   )
 }

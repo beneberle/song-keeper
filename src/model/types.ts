@@ -32,6 +32,8 @@ export interface Song {
   instrument: Instrument
   /** Show chord names above lyrics in the song view. */
   lyricChords: boolean
+  /** Show tablature: the tab fields in the editor and the Tablature part of the song view. */
+  tablature: boolean
   tags: string[]
   favorite: boolean
   sections: Section[]

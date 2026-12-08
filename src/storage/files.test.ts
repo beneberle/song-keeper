@@ -55,7 +55,7 @@ describe('readImportFiles', () => {
   it('reads a prototype export, songs unchanged after migration', () => {
     const bundle = readImportFiles([{ name: 'pocket-songbook.json', data: JSON.stringify(fixture) }])
     expect(bundle.errors).toEqual([])
-    expect(bundle.songs.map(migrateSong)).toEqual(fixture.songs.map((s) => ({ ...s, schema: 1 })))
+    expect(bundle.songs.map(migrateSong)).toEqual(fixture.songs.map((s) => ({ ...s, schema: 1, tablature: true })))
     // The export carries the whole seeded library, which is not custom
     expect(bundle.chords).toEqual(noChords)
   })

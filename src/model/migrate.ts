@@ -74,6 +74,7 @@ export function migrateSong(raw: unknown): Song {
     transpose: int(raw.transpose, -11, 11, 0),
     instrument: raw.instrument === 'ukulele' ? 'ukulele' : 'guitar',
     lyricChords: raw.lyricChords !== false,
+    tablature: raw.tablature !== false,
     tags: Array.isArray(raw.tags) ? raw.tags.filter((t): t is string => typeof t === 'string') : [],
     favorite: raw.favorite === true,
     sections: sections.length ? sections : [migrateSection({ id: 's1', name: 'Verse' }, time, 0)],

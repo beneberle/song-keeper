@@ -16,6 +16,7 @@ export function sampleSong(now: number = Date.now()): Song {
     transpose: 0,
     instrument: 'guitar',
     lyricChords: true,
+    tablature: true,
     tags: ['sample', 'easy'],
     favorite: true,
     updated: now,
