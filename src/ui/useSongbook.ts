@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { sampleSong } from '../model/sample.ts'
-import type { ChordLibrary, Song, Voicings } from '../model/types.ts'
+import type { ChordLibrary, CustomChords, Song, Voicings } from '../model/types.ts'
+import { emptyCustom } from '../theory/library.ts'
 import { bySongTitle, type StorageAdapter } from '../storage/adapter.ts'
 import { exportAll, mergeChords, mergeSongs, readImportFiles } from '../storage/files.ts'
 import { customChords, fullLibrary, stampUpdated } from '../storage/serialize.ts'
@@ -27,10 +28,10 @@ export interface Songbook {
   library: ChordLibrary
   /** Every voicing of every chord: seeded lists with custom lists in their place. */
   voicings: Voicings
-  /** Only the voicing lists the user added or changed. */
-  custom: Voicings
-  /** Replace the custom voicing lists. */
-  saveChords: (custom: Voicings) => void
+  /** Only the voicing lists the user added or changed, and the barres they chose. */
+  custom: CustomChords
+  /** Replace the custom chords. */
+  saveChords: (custom: CustomChords) => void
   /** Save a changed song. `updated` is set here and only moves when content changes. */
   saveSong: (song: Song) => void
   /** Apply a change to the latest saved state of a song, so edits in quick succession all land. */
@@ -51,7 +52,7 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
   const [status, setStatus] = useState<Songbook['status']>('loading')
   const [error, setError] = useState('')
   const [songs, setSongs] = useState<Song[]>([])
-  const [custom, setCustom] = useState<Voicings>({ guitar: {}, ukulele: {} })
+  const [custom, setCustom] = useState<CustomChords>(emptyCustom)
   // The latest list, so callbacks stay stable and back-to-back saves see each other.
   const songsRef = useRef<Song[]>([])
 
@@ -87,7 +88,7 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
     }
   }, [adapter, firstRun, fail])
 
-  const voicings = useMemo(() => fullLibrary(custom), [custom])
+  const voicings = useMemo(() => fullLibrary(custom.voicings), [custom.voicings])
   const library = useMemo(() => primaries(voicings), [voicings])
 
   const saveSong = useCallback(
@@ -123,7 +124,7 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
   )
 
   const saveChords = useCallback(
-    (next: Voicings) => {
+    (next: CustomChords) => {
       const c = customChords(next)
       setCustom(c)
       adapter.saveChords(c).catch(fail)
@@ -140,7 +141,10 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
       const list = merged.songs.sort(bySongTitle)
       songsRef.current = list
       setSongs(list)
-      const chordCount = Object.keys(bundle.chords.guitar).length + Object.keys(bundle.chords.ukulele).length
+      const chordCount =
+        Object.keys(bundle.chords.voicings.guitar).length +
+        Object.keys(bundle.chords.voicings.ukulele).length +
+        Object.keys(bundle.chords.barres).length
       if (chordCount) {
         const next = mergeChords(custom, bundle.chords)
         await adapter.saveChords(next)

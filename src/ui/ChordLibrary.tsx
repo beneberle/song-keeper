@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { sectionChords } from '../model/bars.ts'
 import { lyricChordNames } from '../model/lyrics.ts'
-import type { ChordLibrary as Library, Instrument, Song, Voicings } from '../model/types.ts'
+import type { ChordLibrary as Library, CustomChords, Instrument, Song, Voicings } from '../model/types.ts'
+import { barreCandidates, barresFor, toggleBarre, type Barre } from '../theory/barres.ts'
 import { QUALITIES, ROOTS, parseChord, type QualityId } from '../theory/chords.ts'
 import {
   STANDARD_KEYS,
@@ -51,8 +52,8 @@ export function ChordLibrary({
   songs: readonly Song[]
   library: Library
   voicings: Voicings
-  custom: Voicings
-  onSave: (custom: Voicings) => void
+  custom: CustomChords
+  onSave: (custom: CustomChords) => void
   notify: (msg: string) => void
 }) {
   const [inst, setInst] = useState<Instrument>('guitar')
@@ -63,8 +64,10 @@ export function ChordLibrary({
   const [newName, setNewName] = useState('')
   const [newFrets, setNewFrets] = useState('')
 
+  const cv = custom.voicings
+  const saveV = (v: Voicings) => onSave({ ...custom, voicings: v })
   const shapes = library[inst]
-  const edited = editedCount(custom, inst)
+  const edited = editedCount(cv, inst)
   const extras = sortKeys(Object.keys(shapes).filter((k) => !isStandardKey(k)))
   const missing = missingKeys(songChordNames(songs), library, inst)
   const n = stringCount(inst)
@@ -84,7 +87,7 @@ export function ChordLibrary({
     const f = read(newFrets)
     if (f) {
       const existed = key in shapes
-      onSave(existed ? addVoicing(custom, inst, key, f) : setShape(custom, inst, key, f))
+      saveV(existed ? addVoicing(cv, inst, key, f) : setShape(cv, inst, key, f))
       notify(existed ? `Added a voicing to ${key}.` : `Added ${key}.`)
       setOpen(key)
       setNewName('')
@@ -101,7 +104,7 @@ export function ChordLibrary({
         chordKey={key}
         shape={shapes[key] ?? null}
         count={list.length}
-        source={shapeSource(custom, inst, key)}
+        source={shapeSource(cv, inst, key)}
         open={isOpen}
         onToggle={() => setOpen(isOpen ? null : key)}
       />,
@@ -111,21 +114,23 @@ export function ChordLibrary({
           inst={inst}
           chordKey={key}
           list={list}
-          source={shapeSource(custom, inst, key)}
+          source={shapeSource(cv, inst, key)}
           read={read}
           onClose={() => setOpen(null)}
-          onEdit={(i, f) => onSave(editVoicing(custom, inst, key, i, f))}
+          onEdit={(i, f) => saveV(editVoicing(cv, inst, key, i, f))}
           onAdd={(f) => {
-            onSave(addVoicing(custom, inst, key, f))
+            saveV(addVoicing(cv, inst, key, f))
             notify(`Added a voicing to ${key}.`)
           }}
           onPrimary={(i) => {
-            onSave(makePrimary(custom, inst, key, i))
+            saveV(makePrimary(cv, inst, key, i))
             notify(`${key} now uses that voicing in songs.`)
           }}
-          onRemove={(i) => onSave(removeVoicing(custom, inst, key, i))}
+          onRemove={(i) => saveV(removeVoicing(cv, inst, key, i))}
+          barresOf={(f) => barresFor(custom.barres, f)}
+          onToggleBarre={(f, b) => onSave({ ...custom, barres: toggleBarre(custom.barres, f, b) })}
           onReset={() => {
-            onSave(resetChord(custom, inst, key))
+            saveV(resetChord(cv, inst, key))
             if (!defaultFrets(inst, key)) setOpen(null)
             notify(defaultFrets(inst, key) ? `${key} is back to its seeded voicings.` : `Removed ${key}.`)
           }}
@@ -186,7 +191,7 @@ export function ChordLibrary({
                 type="button"
                 className="btn danger"
                 onClick={() => {
-                  onSave(resetToSeeded(custom, inst))
+                  saveV(resetToSeeded(cv, inst))
                   setConfirmReset(false)
                   notify(`Reset ${edited} ${inst} chord${edited === 1 ? '' : 's'} to seeded voicings.`)
                 }}
@@ -331,6 +336,8 @@ function VoicingPanel({
   onPrimary,
   onRemove,
   onReset,
+  barresOf,
+  onToggleBarre,
 }: {
   inst: Instrument
   chordKey: string
@@ -343,8 +350,14 @@ function VoicingPanel({
   onPrimary: (i: number) => void
   onRemove: (i: number) => void
   onReset: () => void
+  barresOf: (f: Shape) => Barre[]
+  onToggleBarre: (f: Shape, b: Barre) => void
 }) {
   const [editing, setEditing] = useState<number | null>(null)
+  const [barring, setBarring] = useState<number | null>(null)
+  const n = list[0]?.length ?? (inst === 'guitar' ? 6 : 4)
+  /** Strings are numbered the usual way: 1 is the highest, n the lowest. */
+  const barreLabel = (b: Barre) => `Fret ${b.fret}, strings ${n - b.from}–${n - b.to}`
   const [text, setText] = useState('')
   const [adding, setAdding] = useState('')
   const seeded = defaultFrets(inst, chordKey) !== null
@@ -415,6 +428,29 @@ function VoicingPanel({
                     Remove
                   </button>
                 )}
+                {barreCandidates(f).length > 0 && (
+                  <button
+                    type="button"
+                    className="btn sm"
+                    aria-expanded={barring === i}
+                    aria-label={`Barres for ${chordKey} voicing ${i + 1}`}
+                    onClick={() => setBarring(barring === i ? null : i)}
+                  >
+                    Barre
+                  </button>
+                )}
+              </div>
+            )}
+            {barring === i && editing !== i && (
+              <div className="barres" role="group" aria-label={`Barres for ${chordKey} voicing ${i + 1}`}>
+                {barreCandidates(f).map((b) => {
+                  const on = barresOf(f).some((c) => c.fret === b.fret && c.from === b.from && c.to === b.to)
+                  return (
+                    <button key={barreLabel(b)} type="button" className="chip" aria-pressed={on} onClick={() => onToggleBarre(f, b)}>
+                      {barreLabel(b)}
+                    </button>
+                  )
+                })}
               </div>
             )}
           </div>

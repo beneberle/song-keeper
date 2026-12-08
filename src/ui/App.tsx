@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { createLocalStorageAdapter, memoryStore, PREFIX, type KeyValueStore } from '../storage/localStorage.ts'
 import { Toast } from './controls.tsx'
 import { useRoute, useToast } from './hooks.ts'
+import { BarresContext } from './barreContext.ts'
 import { ChordLibrary } from './ChordLibrary.tsx'
 import { Library } from './Library.tsx'
 import { SongEditor } from './SongEditor.tsx'
@@ -62,6 +63,7 @@ export default function App() {
         </div>
       </header>
       <main>
+        <BarresContext.Provider value={book.custom.barres}>
         {!persistent && (
           <p className="warn small">This browser is not keeping data between visits. Export your songs before you leave.</p>
         )}
@@ -106,6 +108,7 @@ export default function App() {
             notify={notify}
           />
         )}
+        </BarresContext.Provider>
       </main>
       <Toast message={toast} />
     </>

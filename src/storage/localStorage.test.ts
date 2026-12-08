@@ -47,20 +47,25 @@ describe('localStorage adapter', () => {
     const db = createLocalStorageAdapter(store)
     const lib = fullLibrary({ guitar: {}, ukulele: {} })
     lib.ukulele.Am7b9 = [[0, 0, 0, 0]]
-    await db.saveChords(lib)
-    expect(await db.loadChords()).toEqual({ guitar: {}, ukulele: { Am7b9: [[0, 0, 0, 0]] } })
-    expect(JSON.parse(store.getItem(PREFIX + 'chords')!)).toEqual({ guitar: {}, ukulele: { Am7b9: [[0, 0, 0, 0]] } })
+    await db.saveChords({ voicings: lib, barres: { '1 3 3 2 1 1': [] } })
+    expect(await db.loadChords()).toEqual({ voicings: { guitar: {}, ukulele: { Am7b9: [[0, 0, 0, 0]] } }, barres: { '1 3 3 2 1 1': [] } })
+    expect(JSON.parse(store.getItem(PREFIX + 'chords')!)).toEqual({
+      schema: 2,
+      guitar: {},
+      ukulele: { Am7b9: [[0, 0, 0, 0]] },
+      barres: { '1 3 3 2 1 1': [] },
+    })
   })
 
   it('upgrades a stored single-shape chord to a primary ahead of the seeded voicings', async () => {
     const store = memoryStore()
     store.setItem(PREFIX + 'chords', JSON.stringify({ guitar: { C: [-1, 3, 5, 5, 5, 3] }, ukulele: {} }))
     const c = await createLocalStorageAdapter(store).loadChords()
-    expect(c.guitar.C[0]).toEqual([-1, 3, 5, 5, 5, 3])
-    expect(c.guitar.C.length).toBeGreaterThan(1)
+    expect(c.voicings.guitar.C[0]).toEqual([-1, 3, 5, 5, 5, 3])
+    expect(c.voicings.guitar.C.length).toBeGreaterThan(1)
   })
 
   it('returns an empty chord set when nothing is stored', async () => {
-    expect(await createLocalStorageAdapter(memoryStore()).loadChords()).toEqual({ guitar: {}, ukulele: {} })
+    expect(await createLocalStorageAdapter(memoryStore()).loadChords()).toEqual({ voicings: { guitar: {}, ukulele: {} }, barres: {} })
   })
 })

@@ -9,7 +9,7 @@ import { serializeSong } from './serialize.ts'
 
 const lantern = migrateSong(fixture.songs[0])
 const song = (id: string, title: string, updated = 1): Song => ({ ...newSong(updated, id), title })
-const noChords = { guitar: {}, ukulele: {} }
+const noChords = { voicings: { guitar: {}, ukulele: {} }, barres: {} }
 const unzipText = (zip: Uint8Array) =>
   Object.fromEntries(Object.entries(unzipSync(zip)).map(([k, v]) => [k, strFromU8(v)]))
 
@@ -28,13 +28,14 @@ describe('file names', () => {
 
 describe('exportAll', () => {
   const songs = [lantern, song('z', 'Morning Light', 7)]
-  const custom = { guitar: { Am7b9: [[-1, 0, 2, 0, 1, 0]] }, ukulele: {} }
+  const custom = { voicings: { guitar: { Am7b9: [[-1, 0, 2, 0, 1, 0]] }, ukulele: {} }, barres: { 'x x 10 12 12 12': [{ fret: 12, from: 3, to: 5 }] } }
 
   it('zips songs/*.json and chords.json', () => {
     const files = unzipText(exportAll(songs, custom))
     expect(Object.keys(files)).toEqual(['songs/lantern-on-the-porch.json', 'songs/morning-light.json', 'chords.json'])
     expect(files['songs/lantern-on-the-porch.json']).toBe(serializeSong(lantern))
-    expect(JSON.parse(files['chords.json']).guitar).toEqual(custom.guitar)
+    expect(JSON.parse(files['chords.json']).guitar).toEqual(custom.voicings.guitar)
+    expect(JSON.parse(files['chords.json']).barres).toEqual({ 'x x 10 12 12 12': [[12, 3, 5]] })
   })
 
   it('is byte-for-byte deterministic', () => {
@@ -60,10 +61,11 @@ describe('readImportFiles', () => {
   })
 
   it('round-trips an exportAll zip', () => {
-    const zip = exportAll([lantern], { guitar: {}, ukulele: { Am7b9: [[0, 0, 0, 0]] } })
+    const chords = { voicings: { guitar: {}, ukulele: { Am7b9: [[0, 0, 0, 0]] } }, barres: { '3 2 1 1': [{ fret: 1, from: 2, to: 3 }] } }
+    const zip = exportAll([lantern], chords)
     const bundle = readImportFiles([{ name: 'songbook.zip', data: zip }])
     expect(bundle.songs.map(migrateSong)).toEqual([lantern])
-    expect(bundle.chords).toEqual({ guitar: {}, ukulele: { Am7b9: [[0, 0, 0, 0]] } })
+    expect(bundle.chords).toEqual(chords)
   })
 
   it('reads several song files and reports bad ones', () => {
@@ -118,9 +120,12 @@ describe('mergeChords', () => {
     const a = [[0, 0, 0, 0, 0, 0]]
     const b = [[1, 1, 1, 1, 1, 1]]
     const a2 = [[2, 2, 2, 2, 2, 2], [0, 0, 0, 0, 0, 0]]
-    expect(mergeChords({ guitar: { A: a, B: b }, ukulele: {} }, { guitar: { A: a2 }, ukulele: {} })).toEqual({
-      guitar: { A: a2, B: b },
-      ukulele: {},
-    })
+    const bar = (fret: number) => [{ fret, from: 0, to: 5 }]
+    expect(
+      mergeChords(
+        { voicings: { guitar: { A: a, B: b }, ukulele: {} }, barres: { p: bar(1), q: bar(2) } },
+        { voicings: { guitar: { A: a2 }, ukulele: {} }, barres: { p: bar(3) } },
+      ),
+    ).toEqual({ voicings: { guitar: { A: a2, B: b }, ukulele: {} }, barres: { p: bar(3), q: bar(2) } })
   })
 })

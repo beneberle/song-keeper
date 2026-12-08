@@ -1,6 +1,7 @@
-import type { Voicings, Song } from '../model/types.ts'
+import type { Song } from '../model/types.ts'
 import { bySongTitle, type StorageAdapter } from './adapter.ts'
-import { canonicalSong, customChords, parseChords, parseSong } from './serialize.ts'
+import { canonicalSong, parseChords, parseSong, storedChords } from './serialize.ts'
+import { emptyCustom, type CustomChords } from '../theory/library.ts'
 
 /** The parts of the Web Storage API the adapter uses, so tests can pass an in-memory store. */
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
@@ -52,16 +53,16 @@ export function createLocalStorageAdapter(store: KeyValueStore = globalThis.loca
 
     async loadChords() {
       const text = store.getItem(CHORDS_KEY)
-      if (!text) return { guitar: {}, ukulele: {} }
+      if (!text) return emptyCustom()
       try {
         return parseChords(JSON.parse(text))
       } catch {
-        return { guitar: {}, ukulele: {} }
+        return emptyCustom()
       }
     },
 
-    async saveChords(lib: Voicings) {
-      store.setItem(CHORDS_KEY, JSON.stringify(customChords(lib)))
+    async saveChords(chords: CustomChords) {
+      store.setItem(CHORDS_KEY, storedChords(chords))
     },
   }
 }

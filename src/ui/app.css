@@ -789,6 +789,15 @@ table.tabgrid input {
   gap: 8px;
   margin: 10px 0;
 }
+.voicings .barres {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.voicings .barres .chip {
+  font-size: 0.75rem;
+}
 .voicings form.row input {
   width: 150px;
   font-family: var(--mono);

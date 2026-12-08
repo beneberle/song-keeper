@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { migrateSong } from '../model/migrate.ts'
-import type { Voicings, Song } from '../model/types.ts'
-import { INSTRUMENTS } from '../theory/tuning.ts'
+import type { CustomChords, Song } from '../model/types.ts'
+import { emptyCustom } from '../theory/library.ts'
 import { parseChords, serializeChords, serializeSong, slugify } from './serialize.ts'
 
 export interface TextFile {
@@ -34,7 +34,7 @@ export const exportSong = (song: Song): TextFile => ({ name: slugify(song.title)
 const ZIP_MTIME = new Date('2000-01-01T00:00:00Z')
 
 /** Everything as a zip laid out like the repo's `data/` folder: `songs/*.json` and `chords.json`. */
-export function exportAll(songs: readonly Song[], chords: Voicings): Uint8Array {
+export function exportAll(songs: readonly Song[], chords: CustomChords): Uint8Array {
   const names = assignFileNames(songs)
   const entries: Record<string, Uint8Array> = {}
   for (const s of [...songs].sort((a, b) => names.get(a.id)!.localeCompare(names.get(b.id)!)))
@@ -51,8 +51,8 @@ export interface ImportFile {
 export interface ImportBundle {
   /** Raw song objects, not yet migrated. */
   songs: unknown[]
-  /** Custom chord shapes found, later files winning. */
-  chords: Voicings
+  /** Custom voicing lists and barre choices found, later files winning. */
+  chords: CustomChords
   /** One message per file or entry that could not be read. */
   errors: string[]
 }
@@ -65,10 +65,10 @@ const isZip = (f: ImportFile) =>
  * or a prototype export (`{"format": "pocket-songbook", "songs": [...], "chords": {...}}`).
  */
 export function readImportFiles(files: readonly ImportFile[]): ImportBundle {
-  const out: ImportBundle = { songs: [], chords: { guitar: {}, ukulele: {} }, errors: [] }
+  const out: ImportBundle = { songs: [], chords: emptyCustom(), errors: [] }
 
-  const addChords = (lib: Voicings) => {
-    for (const inst of INSTRUMENTS) Object.assign(out.chords[inst], lib[inst])
+  const addChords = (c: CustomChords) => {
+    out.chords = mergeChords(out.chords, c)
   }
 
   const readJson = (name: string, text: string) => {
@@ -155,10 +155,13 @@ export function mergeSongs(existing: readonly Song[], incoming: readonly unknown
   return { songs: [...byId.values()], added, updated, unchanged, errors }
 }
 
-/** Merge custom voicing lists; an incoming list replaces the existing one with the same name. */
-export function mergeChords(existing: Voicings, incoming: Voicings): Voicings {
+/** Merge custom chords: an incoming voicing list or barre choice replaces the existing one with the same name. */
+export function mergeChords(existing: CustomChords, incoming: CustomChords): CustomChords {
   return {
-    guitar: { ...existing.guitar, ...incoming.guitar },
-    ukulele: { ...existing.ukulele, ...incoming.ukulele },
+    voicings: {
+      guitar: { ...existing.voicings.guitar, ...incoming.voicings.guitar },
+      ukulele: { ...existing.voicings.ukulele, ...incoming.voicings.ukulele },
+    },
+    barres: { ...existing.barres, ...incoming.barres },
   }
 }

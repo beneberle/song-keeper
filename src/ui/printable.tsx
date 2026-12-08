@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import type { ChordLibrary, Song } from '../model/types.ts'
+import type { BarreOverrides, ChordLibrary, Song } from '../model/types.ts'
+import { BarresContext } from './barreContext.ts'
 import appCss from './app.css?raw'
 import { SongSheet } from './SongView.tsx'
 
@@ -18,13 +19,19 @@ const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /** A standalone HTML page of the song sheet, with its styles inlined, to save and print. */
-export function printableHTML(song: Song, library: ChordLibrary): string {
+export function printableHTML(song: Song, library: ChordLibrary, barres: BarreOverrides = {}): string {
   const host = document.createElement('div')
   host.style.cssText = `position:absolute;left:-10000px;top:0;width:${PAGE_WIDTH}px;visibility:hidden`
   document.body.appendChild(host)
   const root = createRoot(host)
   try {
-    flushSync(() => root.render(<SongSheet song={song} library={library} />))
+    flushSync(() =>
+      root.render(
+        <BarresContext.Provider value={barres}>
+          <SongSheet song={song} library={library} />
+        </BarresContext.Provider>,
+      ),
+    )
     const body = host.innerHTML
     return `<!DOCTYPE html>
 <html lang="en">

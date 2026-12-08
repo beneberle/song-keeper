@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import fixture from '../../reference/prototype-export.json'
 import { newBar } from '../model/bars.ts'
 import { migrateSong } from '../model/migrate.ts'
-import { seededVoicings } from '../theory/seeder.ts'
+import { seededVoicings, type Voicings } from '../theory/seeder.ts'
+import type { BarreOverrides } from '../theory/barres.ts'
 import {
   canonicalSong,
   customChords,
@@ -122,18 +123,23 @@ describe('slugify', () => {
 
 describe('chords.json', () => {
   const seed = seededVoicings()
+  const only = (voicings: Voicings, barres: BarreOverrides = {}) => ({ voicings, barres })
 
-  it('stores nothing for the seeded voicings', () => {
-    expect(customChords(seed)).toEqual({ guitar: {}, ukulele: {} })
-    expect(serializeChords(seed)).toBe('{\n  "schema": 2,\n  "guitar": {},\n  "ukulele": {}\n}\n')
+  it('stores nothing for the seeded voicings and automatic barres', () => {
+    expect(customChords(only(seed, { '1 3 3 2 1 1': [{ fret: 1, from: 0, to: 5 }] }))).toEqual(only({ guitar: {}, ukulele: {} }))
+    expect(serializeChords(only(seed))).toBe('{\n  "schema": 2,\n  "guitar": {},\n  "ukulele": {},\n  "barres": {}\n}\n')
   })
 
-  it('stores added and changed lists, one voicing per line, sorted by root then name', () => {
+  it('stores added and changed lists one voicing per line, and barre choices by pattern', () => {
     const lib = fullLibrary({ guitar: {}, ukulele: {} })
     lib.guitar.Am7b9 = [[-1, 0, 2, 0, 1, 0]]
     lib.guitar.C = [[-1, 3, 5, 5, 5, 3], [-1, 3, 2, 0, 1, 0]]
     lib.guitar['Cmaj7#11'] = [[-1, 3, 4, 4, 0, 0]]
-    expect(serializeChords(lib)).toBe(`{
+    const barres = {
+      'x x 10 12 12 12': [{ fret: 12, from: 3, to: 5 }],
+      '1 3 3 2 1 1': [],
+    }
+    expect(serializeChords(only(lib, barres))).toBe(`{
   "schema": 2,
   "guitar": {
     "C": [
@@ -147,7 +153,13 @@ describe('chords.json', () => {
       [-1, 0, 2, 0, 1, 0]
     ]
   },
-  "ukulele": {}
+  "ukulele": {},
+  "barres": {
+    "1 3 3 2 1 1": [],
+    "x x 10 12 12 12": [
+      [12, 3, 5]
+    ]
+  }
 }
 `)
   })
@@ -159,11 +171,14 @@ describe('chords.json', () => {
   })
 
   it('round-trips through the file text', () => {
-    const custom = { guitar: { C: [[-1, 3, 5, 5, 5, 3], [-1, 3, 2, 0, 1, 0]] }, ukulele: { Am7b9: [[0, 0, 0, 0]] } }
-    expect(parseChords(JSON.parse(serializeChords(fullLibrary(custom))))).toEqual(custom)
+    const custom = only(
+      { guitar: { C: [[-1, 3, 5, 5, 5, 3], [-1, 3, 2, 0, 1, 0]] }, ukulele: { Am7b9: [[0, 0, 0, 0]] } },
+      { '3 2 1 1': [{ fret: 1, from: 2, to: 3 }] },
+    )
+    expect(parseChords(JSON.parse(serializeChords({ ...custom, voicings: fullLibrary(custom.voicings) })))).toEqual(custom)
   })
 
-  it('parses version 2 lists, dropping bad entries, bad shapes and lists equal to the seeded ones', () => {
+  it('parses version 2, dropping bad entries, bad shapes, lists equal to the seeded ones and barres that do not fit', () => {
     expect(
       parseChords({
         schema: 2,
@@ -175,8 +190,14 @@ describe('chords.json', () => {
           F: [],
         },
         ukulele: { Am7b9: [[0, 0, 0, 0]] },
+        barres: { 'x 0 2 2 2 0': [[2, 1, 4], [2, 2, 4]], 'x 3 2 0 1 0': [[3, 1, 2]], nonsense: [[1, 0, 1]], 'x 1 2': 'no' },
       }),
-    ).toEqual({ guitar: { Am7b9: [[-1, 0, 2, 0, 1, 0]] }, ukulele: { Am7b9: [[0, 0, 0, 0]] } })
+    ).toEqual(
+      only(
+        { guitar: { Am7b9: [[-1, 0, 2, 0, 1, 0]] }, ukulele: { Am7b9: [[0, 0, 0, 0]] } },
+        { 'x 0 2 2 2 0': [{ fret: 2, from: 2, to: 4 }] },
+      ),
+    )
   })
 
   it('upgrades version 1 single shapes: the shape becomes primary, ahead of the seeded voicings', () => {
@@ -184,7 +205,7 @@ describe('chords.json', () => {
       schema: 1,
       guitar: { C: [-1, 3, 5, 5, 5, 3], D: seed.guitar.D[0], Am7b9: [-1, 0, 2, 0, 1, 0] },
       ukulele: {},
-    })
+    }).voicings
     expect(c.guitar.C).toEqual([[-1, 3, 5, 5, 5, 3], ...seed.guitar.C.filter((f) => f.join() !== '-1,3,5,5,5,3')])
     expect(c.guitar.D).toBeUndefined()
     expect(c.guitar.Am7b9).toEqual([[-1, 0, 2, 0, 1, 0]])

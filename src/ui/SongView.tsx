@@ -12,6 +12,7 @@ import { FavoriteButton, Segmented, Stepper } from './controls.tsx'
 import { signed } from './format.ts'
 import { downloadBlob } from './download.ts'
 import { printableHTML } from './printable.tsx'
+import { useBarreOverrides } from './barreContext.ts'
 import { hrefFor, useCharWidth, useContainerWidth } from './hooks.ts'
 import { Lyrics } from './Lyrics.tsx'
 import { TabRows } from './TabBlock.tsx'
@@ -104,6 +105,7 @@ export function SongView({
   onPatch: (id: string, patch: Partial<Song>) => void
 }) {
   const keys = keyNames(song.key, song.mode, song.transpose, song.capo)
+  const barres = useBarreOverrides()
   const set = (patch: Partial<Song>) => onPatch(song.id, patch)
   return (
     <>
@@ -177,7 +179,7 @@ export function SongView({
           type="button"
           className="btn sm"
           onClick={() =>
-            downloadBlob(fileStem(song.title) + '.html', new Blob([printableHTML(song, library)], { type: 'text/html' }))
+            downloadBlob(fileStem(song.title) + '.html', new Blob([printableHTML(song, library, barres)], { type: 'text/html' }))
           }
         >
           Printable page

@@ -2,7 +2,8 @@ import { trimBars } from '../model/bars.ts'
 import { migrateSong } from '../model/migrate.ts'
 import { SCHEMA, type Bar, type Cols, type Section, type Song, type Voicings } from '../model/types.ts'
 import { parseChord } from '../theory/chords.ts'
-import { customVoicings, emptyVoicings, fullVoicings, sortKeys } from '../theory/library.ts'
+import { customBarres, customVoicings, emptyCustom, fullVoicings, sortKeys, type CustomChords } from '../theory/library.ts'
+import type { Barre, BarreOverrides } from '../theory/barres.ts'
 import { seededVoicings } from '../theory/seeder.ts'
 import { INSTRUMENTS, stringCount, type Shape } from '../theory/tuning.ts'
 
@@ -125,34 +126,62 @@ export function slugify(title: string): string {
  */
 export const CHORDS_SCHEMA = 2
 
-/** Only the voicing lists that differ from the seeded ones: user-added or changed chords. */
-export const customChords = (v: Voicings): Voicings => customVoicings(v)
+/** Only what differs from the seeded voicings and automatic barres. */
+export const customChords = (c: CustomChords): CustomChords => ({
+  voicings: customVoicings(c.voicings),
+  barres: customBarres(c.barres),
+})
 
 /** The voicings the app uses: the seeded lists with custom lists in their place. */
 export const fullLibrary = (custom: Voicings): Voicings => fullVoicings(custom)
 
-/** The text of `data/chords.json`: custom voicing lists only, one shape per line, keys by root. */
-export function serializeChords(v: Voicings): string {
-  const custom = customVoicings(v)
+/**
+ * The document stored in `data/chords.json` and in localStorage: custom voicing lists per instrument,
+ * keys by root, and barre choices per fret pattern as `[fret, fromString, toString]`, strings counted
+ * from the lowest, starting at 0.
+ */
+function chordsDoc(c: CustomChords): { [key: string]: Json } {
+  const custom = customChords(c)
   const doc: { [key: string]: Json } = { schema: CHORDS_SCHEMA }
   for (const inst of INSTRUMENTS) {
     const lists: { [key: string]: Json } = {}
-    for (const key of sortKeys(Object.keys(custom[inst]))) lists[key] = custom[inst][key]
+    for (const key of sortKeys(Object.keys(custom.voicings[inst]))) lists[key] = custom.voicings[inst][key]
     doc[inst] = lists
   }
-  return stringify(doc)
+  const barres: { [key: string]: Json } = {}
+  for (const key of Object.keys(custom.barres).sort()) barres[key] = custom.barres[key].map((b) => [b.fret, b.from, b.to])
+  doc.barres = barres
+  return doc
 }
+
+/** The text of `data/chords.json`. */
+export const serializeChords = (c: CustomChords): string => stringify(chordsDoc(c))
+
+/** The compact form kept in localStorage; `parseChords` reads it back. */
+export const storedChords = (c: CustomChords): string => JSON.stringify(chordsDoc(c))
 
 const isShape = (v: unknown, strings: number): v is Shape =>
   Array.isArray(v) && v.length === strings && v.every((x) => Number.isInteger(x) && x >= -1 && x <= 24)
 
+function parseBarres(data: unknown): BarreOverrides {
+  const out: BarreOverrides = {}
+  if (typeof data !== 'object' || data === null) return out
+  for (const [key, list] of Object.entries(data)) {
+    if (!Array.isArray(list)) continue
+    out[key] = list
+      .filter((b): b is number[] => Array.isArray(b) && b.length === 3 && b.every((x) => Number.isInteger(x)))
+      .map(([fret, from, to]): Barre => ({ fret, from, to }))
+  }
+  return out
+}
+
 /**
  * Read a chords file (either version), the stored copy, or the `chords` of a prototype export.
  * A single shape (version 1) becomes the primary, ahead of the remaining seeded voicings.
- * Invalid entries are dropped. Returns custom lists only.
+ * Invalid entries are dropped. Returns custom data only.
  */
-export function parseChords(data: unknown): Voicings {
-  const out = emptyVoicings()
+export function parseChords(data: unknown): CustomChords {
+  const out = emptyCustom()
   if (typeof data !== 'object' || data === null) return out
   const d = data as Record<string, unknown>
   for (const inst of INSTRUMENTS) {
@@ -161,12 +190,13 @@ export function parseChords(data: unknown): Voicings {
     const n = stringCount(inst)
     for (const [key, value] of Object.entries(entries)) {
       if (!parseChord(key)) continue
-      if (isShape(value, n)) out[inst][key] = [value.slice(), ...(seededVoicings()[inst][key] ?? [])]
+      if (isShape(value, n)) out.voicings[inst][key] = [value.slice(), ...(seededVoicings()[inst][key] ?? [])]
       else if (Array.isArray(value)) {
         const list = value.filter((s): s is Shape => isShape(s, n)).map((s) => s.slice())
-        if (list.length) out[inst][key] = list
+        if (list.length) out.voicings[inst][key] = list
       }
     }
   }
-  return customVoicings(out)
+  out.barres = parseBarres(d.barres)
+  return customChords(out)
 }

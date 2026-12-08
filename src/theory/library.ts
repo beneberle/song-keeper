@@ -1,3 +1,4 @@
+import { setBarres, type BarreOverrides } from './barres.ts'
 import { QUALITIES, ROOTS, chordDisplay, parseChord } from './chords.ts'
 import { seededVoicings, type ChordLibrary, type Voicings } from './seeder.ts'
 import { INSTRUMENTS, type Instrument, type Shape } from './tuning.ts'
@@ -9,6 +10,24 @@ import { INSTRUMENTS, type Instrument, type Shape } from './tuning.ts'
  */
 
 export const emptyVoicings = (): Voicings => ({ guitar: {}, ukulele: {} })
+
+/** Everything `chords.json` holds: changed voicing lists and the barres chosen for fret patterns. */
+export interface CustomChords {
+  voicings: Voicings
+  barres: BarreOverrides
+}
+
+export const emptyCustom = (): CustomChords => ({ voicings: emptyVoicings(), barres: {} })
+
+/** Barre choices that differ from the automatic ones and fit their pattern. */
+export function customBarres(barres: BarreOverrides): BarreOverrides {
+  let out: BarreOverrides = {}
+  for (const [key, list] of Object.entries(barres)) {
+    const shape = key.split(' ').map((t) => (t === 'x' ? -1 : Number(t)))
+    if (shape.every((f) => Number.isInteger(f) && f >= -1 && f <= 24)) out = setBarres(out, shape, list)
+  }
+  return out
+}
 
 const sameShape = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x, i) => x === b[i])
 const sameList = (a: readonly Shape[] | undefined, b: readonly Shape[]) =>
