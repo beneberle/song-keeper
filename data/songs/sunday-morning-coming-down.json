@@ -13,7 +13,7 @@
   "lyricChords": true,
   "favorite": false,
   "tags": ["country"],
-  "updated": 1796707944562,
+  "updated": 1796708871511,
   "sections": [
     {
       "id": "0o1hewa5kz",
@@ -322,78 +322,7 @@
     {
       "id": "6xh33zh9rx",
       "name": "Chorus",
-      "pattern": "arpeggio",
-      "bars": [
-        {
-          "div": "whole",
-          "cells": ["D", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["D", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["D", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["D", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["A", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["A", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["A", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["A", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["E", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["E", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["E", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["E", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["A", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["A", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["A", "", "", "", "", "", "", ""]
-        },
-        {
-          "div": "whole",
-          "cells": ["A", "", "", "", "", "", "", ""]
-        }
-      ],
-      "lyrics": "On the Sunday morning [D]sidewalks\nWishing Lord, that I was [A]stoned\n'Cause these's something in a [E]Sunday\nMakes a body feel [A]alone\n\nAnd there's nothing short of [D]dying\nHalf as lonesome as the [A]sound\nOn the sleeping city [E]sidewalks\nSunday morning coming [A]down ",
-      "tab": {
-        "guitar": null,
-        "ukulele": null
-      }
+      "repeatOf": "92z5zh0e5l"
     }
   ]
 }
