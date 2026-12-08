@@ -276,16 +276,14 @@ main {
   opacity: 0.45;
   cursor: default;
 }
+/* Cards are open blocks set apart by space and their heading, like the song list: no box, no fill. */
 .card {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px;
-  margin: 12px 0;
+  margin: 28px 0;
 }
 .card h3 {
-  font-size: 1.05rem;
-  margin-bottom: 4px;
+  font-size: 1rem;
+  letter-spacing: 0.015em;
+  margin-bottom: 6px;
 }
 .muted {
   color: var(--muted);
@@ -713,9 +711,6 @@ textarea {
 /* Clear the sticky top bar when "Edit original" scrolls to a section. */
 .card[id^='sec-'] {
   scroll-margin-top: 76px;
-}
-.repeat-card {
-  border-style: dashed;
 }
 .repeat-note {
   margin: 10px 0 4px;
