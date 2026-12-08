@@ -1,0 +1,399 @@
+{
+  "schema": 1,
+  "id": "o3cxoza5kz",
+  "title": "Sunday Morning Coming Down",
+  "artist": "Kris Kristofferson",
+  "year": "1970",
+  "key": "A",
+  "mode": "major",
+  "time": "4/4",
+  "capo": 2,
+  "transpose": 0,
+  "instrument": "ukulele",
+  "lyricChords": true,
+  "favorite": false,
+  "tags": ["country"],
+  "updated": 1796707944562,
+  "sections": [
+    {
+      "id": "0o1hewa5kz",
+      "name": "Verse 1",
+      "pattern": "arpeggio",
+      "bars": [
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "E", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "F#m", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "E", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "E7", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["F#m", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["F#m", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E7", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E7", "", "", "", "", "", "", ""]
+        }
+      ],
+      "lyrics": "Well I [A]woke up Sunday morning\nwith no [D]way to hold my [E]head that didn't [A]hurt\nAnd the [A]beer I had for [A]breakfast wasn't [F#m]bad\nSo I had [F#m] one more for de[E]ssert [E] [E7] [E7]\n\nThen [A]I fumbled through my [A]closet for my \n[D]clothes to find my [D]cleanest dirty [A]shirt [A] [A] [A]\nAnd I [D]shaved my face and [E]combed my hair\nAnd [Bm]stumbled down the [D]stairs to meet the [E]day [E] [E7] [E7]",
+      "tab": {
+        "guitar": null,
+        "ukulele": null
+      }
+    },
+    {
+      "id": "6ry5xicdm5",
+      "name": "Verse 2",
+      "pattern": "arpeggio",
+      "bars": [
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "E", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "F#m", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "E", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "E7", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["F#m", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["F#m", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E7", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E7", "", "", "", "", "", "", ""]
+        }
+      ],
+      "lyrics": "I'd [A]smoked my brain the night before\non [D]cigarettes and [E]songs that I'd been [A]pickin'\nBut I [A]lit my first and watched a small kid\n[F#m]cussin' at a can that he was [E]kicking\n\nThen I [A]crossed the empty street and caught\nthe [D]Sunday smell of something frying [A]chicken\nand it [D]took me back to [E]something that \nI'd [Bm]lost somehow, somewhere along the [E]way [E7]",
+      "tab": {
+        "guitar": null,
+        "ukulele": null
+      }
+    },
+    {
+      "id": "92z5zh0e5l",
+      "name": "Chorus",
+      "pattern": "arpeggio",
+      "bars": [
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        }
+      ],
+      "lyrics": "On the Sunday morning [D]sidewalks\nWishing Lord, that I was [A]stoned\n'Cause these's something in a [E]Sunday\nMakes a body feel [A]alone\n\nAnd there's nothing short of [D]dying\nHalf as lonesome as the [A]sound\nOn the sleeping city [E]sidewalks\nSunday morning coming [A]down ",
+      "tab": {
+        "guitar": null,
+        "ukulele": null
+      }
+    },
+    {
+      "id": "g5k25b6t20",
+      "name": "Verse 3",
+      "pattern": "arpeggio",
+      "bars": [
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "E", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "A", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "F#m", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "E", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "E7", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["F#m", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["F#m", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E7", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E7", "", "", "", "", "", "", ""]
+        }
+      ],
+      "lyrics": "In the [A]park I saw a daddy\nwith a [D]laughing little [E]girl who he was [A]swingin'\nand I [A]stopped beside a Sunday school and\n[F#m]listened to the song that they were [E]singing [E7]\nThen I [A]headed back for home and somewhere [D]far away\na lonely bell was [A]ringing\nand it [D]echoed through the [E]canyons like the \n[Bm]disappearing [D]dreams of yesterday[E] [E7]",
+      "tab": {
+        "guitar": null,
+        "ukulele": null
+      }
+    },
+    {
+      "id": "6xh33zh9rx",
+      "name": "Chorus",
+      "pattern": "arpeggio",
+      "bars": [
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["D", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["E", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        },
+        {
+          "div": "whole",
+          "cells": ["A", "", "", "", "", "", "", ""]
+        }
+      ],
+      "lyrics": "On the Sunday morning [D]sidewalks\nWishing Lord, that I was [A]stoned\n'Cause these's something in a [E]Sunday\nMakes a body feel [A]alone\n\nAnd there's nothing short of [D]dying\nHalf as lonesome as the [A]sound\nOn the sleeping city [E]sidewalks\nSunday morning coming [A]down ",
+      "tab": {
+        "guitar": null,
+        "ukulele": null
+      }
+    }
+  ]
+}
