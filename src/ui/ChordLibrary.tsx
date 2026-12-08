@@ -48,6 +48,7 @@ export function ChordLibrary({
   custom,
   onSave,
   notify,
+  canEdit,
 }: {
   songs: readonly Song[]
   library: Library
@@ -55,6 +56,8 @@ export function ChordLibrary({
   custom: CustomChords
   onSave: (custom: CustomChords) => void
   notify: (msg: string) => void
+  /** False when signed out: chords and their voicings can be looked at but not changed. */
+  canEdit: boolean
 }) {
   const [inst, setInst] = useState<Instrument>('guitar')
   const [quality, setQuality] = useState<QualityFilter>('core')
@@ -125,6 +128,7 @@ export function ChordLibrary({
           chordKey={key}
           list={list}
           source={shapeSource(cv, inst, key)}
+          canEdit={canEdit}
           read={read}
           onClose={closePanel}
           onEdit={(i, f) => saveV(editVoicing(cv, inst, key, i, f))}
@@ -191,62 +195,68 @@ export function ChordLibrary({
         <p className="small muted">
           {Object.keys(shapes).length} {inst} chords: every root in {QUALITIES.length} qualities, plus your own. Each chord has a
           primary voicing, used in songs, and alternates you can switch to.
-          {edited ? ` ${edited} seeded chord${edited === 1 ? ' is' : 's are'} changed.` : ''} Open a chord's voicings to edit,
-          add or reorder them.
+          {edited ? ` ${edited} seeded chord${edited === 1 ? ' is' : 's are'} changed.` : ''}{' '}
+          {canEdit ? "Open a chord's voicings to edit, add or reorder them." : "Open a chord's voicings to see them."}
         </p>
-        <div className="row">
-          {confirmReset ? (
-            <>
-              <button
-                type="button"
-                className="btn danger"
-                onClick={() => {
-                  saveV(resetToSeeded(cv, inst))
-                  setConfirmReset(false)
-                  notify(`Reset ${edited} ${inst} chord${edited === 1 ? '' : 's'} to seeded voicings.`)
-                }}
-              >
-                Yes, reset {edited} chord{edited === 1 ? '' : 's'}
-              </button>
-              <button type="button" className="btn" onClick={() => setConfirmReset(false)}>
-                Keep them
-              </button>
-            </>
-          ) : (
-            <button type="button" className="btn danger" disabled={!edited} onClick={() => setConfirmReset(true)}>
-              Reset {inst} chords to seeded voicings
-            </button>
-          )}
-        </div>
-        <p className="small muted">Your own chords are kept when you reset.</p>
-      </section>
-
-      <section className="card">
-        <h3>Fill missing chords</h3>
-        {missing.length ? (
+        {canEdit && (
           <>
-            <p className="small muted">These chords appear in your songs but have no {inst} shape yet. Pick one to add its shape.</p>
             <div className="row">
-              {missing.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className="chip"
-                  onClick={() => {
-                    setNewName(k)
-                    setNewFrets('')
-                    document.getElementById('nc-frets')?.focus()
-                  }}
-                >
-                  + {k}
+              {confirmReset ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn danger"
+                    onClick={() => {
+                      saveV(resetToSeeded(cv, inst))
+                      setConfirmReset(false)
+                      notify(`Reset ${edited} ${inst} chord${edited === 1 ? '' : 's'} to seeded voicings.`)
+                    }}
+                  >
+                    Yes, reset {edited} chord{edited === 1 ? '' : 's'}
+                  </button>
+                  <button type="button" className="btn" onClick={() => setConfirmReset(false)}>
+                    Keep them
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="btn danger" disabled={!edited} onClick={() => setConfirmReset(true)}>
+                  Reset {inst} chords to seeded voicings
                 </button>
-              ))}
+              )}
             </div>
+            <p className="small muted">Your own chords are kept when you reset.</p>
           </>
-        ) : (
-          <p className="small muted">Every chord in your songs has a {inst} shape.</p>
         )}
       </section>
+
+      {canEdit && (
+        <section className="card">
+          <h3>Fill missing chords</h3>
+          {missing.length ? (
+            <>
+              <p className="small muted">These chords appear in your songs but have no {inst} shape yet. Pick one to add its shape.</p>
+              <div className="row">
+                {missing.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className="chip"
+                    onClick={() => {
+                      setNewName(k)
+                      setNewFrets('')
+                      document.getElementById('nc-frets')?.focus()
+                    }}
+                  >
+                    + {k}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="small muted">Every chord in your songs has a {inst} shape.</p>
+          )}
+        </section>
+      )}
 
       {ROOTS.map((root) => {
         const keys = STANDARD_KEYS.filter((k) => parseChord(k)?.root === ROOTS.indexOf(root) && visible(k))
@@ -266,40 +276,42 @@ export function ChordLibrary({
         </section>
       )}
 
-      <section className="card" aria-label="Add a chord">
-        <h3>Add a chord</h3>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            addChord()
-          }}
-        >
-          <div className="grid2">
-            <div className="field">
-              <label className="f" htmlFor="nc-name">
-                Name
-              </label>
-              <input id="nc-name" type="text" placeholder="Cmaj7#11" value={newName} onChange={(e) => setNewName(e.target.value)} />
+      {canEdit && (
+        <section className="card" aria-label="Add a chord">
+          <h3>Add a chord</h3>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              addChord()
+            }}
+          >
+            <div className="grid2">
+              <div className="field">
+                <label className="f" htmlFor="nc-name">
+                  Name
+                </label>
+                <input id="nc-name" type="text" placeholder="Cmaj7#11" value={newName} onChange={(e) => setNewName(e.target.value)} />
+              </div>
+              <div className="field">
+                <label className="f" htmlFor="nc-frets">
+                  Frets, low string first
+                </label>
+                <input
+                  id="nc-frets"
+                  type="text"
+                  placeholder={example(inst)}
+                  value={newFrets}
+                  onChange={(e) => setNewFrets(e.target.value)}
+                />
+              </div>
             </div>
-            <div className="field">
-              <label className="f" htmlFor="nc-frets">
-                Frets, low string first
-              </label>
-              <input
-                id="nc-frets"
-                type="text"
-                placeholder={example(inst)}
-                value={newFrets}
-                onChange={(e) => setNewFrets(e.target.value)}
-              />
-            </div>
-          </div>
-          <p className="small muted">Use x for a muted string. Separate with commas, or write single digits together like x02010.</p>
-          <button type="submit" className="btn">
-            Add {inst} chord
-          </button>
-        </form>
-      </section>
+            <p className="small muted">Use x for a muted string. Separate with commas, or write single digits together like x02010.</p>
+            <button type="submit" className="btn">
+              Add {inst} chord
+            </button>
+          </form>
+        </section>
+      )}
     </>
   )
 }
@@ -339,6 +351,7 @@ function VoicingPanel({
   chordKey,
   list,
   source,
+  canEdit,
   read,
   onClose,
   onEdit,
@@ -353,6 +366,7 @@ function VoicingPanel({
   chordKey: string
   list: readonly Shape[]
   source: 'seeded' | 'edited' | 'added'
+  canEdit: boolean
   read: (text: string) => Shape | null
   onClose: () => void
   onEdit: (i: number, f: Shape) => void
@@ -395,7 +409,7 @@ function VoicingPanel({
           {chordKey} <span className="muted small">{list.length} voicing{list.length === 1 ? '' : 's'}</span>
         </h3>
         <div className="spacer" />
-        {source !== 'seeded' && (
+        {canEdit && source !== 'seeded' && (
           <button type="button" className="btn sm" onClick={onReset}>
             {seeded ? 'Back to seeded voicings' : 'Remove chord'}
           </button>
@@ -438,7 +452,7 @@ function VoicingPanel({
                   </button>
                 </div>
               </form>
-            ) : (
+            ) : canEdit ? (
               <div className="acts">
                 {i > 0 && (
                   <button type="button" className="btn sm" aria-label={`Make voicing ${i + 1} the primary ${chordKey}`} onClick={() => onPrimary(i)}>
@@ -474,7 +488,7 @@ function VoicingPanel({
                   </button>
                 )}
               </div>
-            )}
+            ) : null}
             {barring === i && editing !== i && (
               <div className="barres" role="group" aria-label={`Barres for ${chordKey} voicing ${i + 1}`}>
                 {barreCandidates(f).map((b) => {
@@ -490,28 +504,30 @@ function VoicingPanel({
           </div>
         ))}
       </div>
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault()
-          const f = read(adding)
-          if (f) {
-            onAdd(f)
-            setAdding('')
-          }
-        }}
-      >
-        <input
-          type="text"
-          placeholder={example(inst)}
-          aria-label={`New ${chordKey} voicing, low string first`}
-          value={adding}
-          onChange={(e) => setAdding(e.target.value)}
-        />
-        <button type="submit" className="btn sm">
-          Add voicing
-        </button>
-      </form>
+      {canEdit && (
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const f = read(adding)
+            if (f) {
+              onAdd(f)
+              setAdding('')
+            }
+          }}
+        >
+          <input
+            type="text"
+            placeholder={example(inst)}
+            aria-label={`New ${chordKey} voicing, low string first`}
+            value={adding}
+            onChange={(e) => setAdding(e.target.value)}
+          />
+          <button type="submit" className="btn sm">
+            Add voicing
+          </button>
+        </form>
+      )}
     </section>
   )
 }

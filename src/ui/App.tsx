@@ -234,6 +234,7 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
             custom={book.custom}
             onSave={book.saveChords}
             notify={notify}
+            canEdit={canEdit}
           />
         ) : (route.name === 'song' || route.name === 'edit') && !song ? (
           <p>

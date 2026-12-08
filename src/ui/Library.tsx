@@ -77,7 +77,13 @@ export function Library({
           ))}
         </ul>
       ) : (
-        <p className="muted">{songs.length ? 'No songs match.' : 'No songs yet. Add your first one, or import song files.'}</p>
+        <p className="muted">
+          {songs.length
+            ? 'No songs match.'
+            : onNew
+              ? 'No songs yet. Add your first one, or import song files in Settings.'
+              : 'No songs yet.'}
+        </p>
       )}
     </>
   )
