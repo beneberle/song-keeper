@@ -24,6 +24,10 @@ export interface Songbook {
   songs: Song[]
   /** Seeded shapes with custom shapes on top. */
   library: ChordLibrary
+  /** Only the shapes the user added or edited. */
+  custom: ChordLibrary
+  /** Replace the custom shapes. */
+  saveChords: (custom: ChordLibrary) => void
   /** Save a changed song. `updated` is set here and only moves when content changes. */
   saveSong: (song: Song) => void
   /** Apply a change to the latest saved state of a song, so edits in quick succession all land. */
@@ -114,6 +118,15 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
     [adapter, fail],
   )
 
+  const saveChords = useCallback(
+    (next: ChordLibrary) => {
+      const c = customChords(next)
+      setCustom(c)
+      adapter.saveChords(c).catch(fail)
+    },
+    [adapter, fail],
+  )
+
   const importFiles = useCallback(
     async (files: readonly File[]): Promise<ImportSummary> => {
       const read = await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) })))
@@ -145,5 +158,5 @@ export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun): Songbo
     [custom],
   )
 
-  return { status, error, songs, library, saveSong, editSong, patchSong, deleteSong, importFiles, exportZip }
+  return { status, error, songs, library, custom, saveChords, saveSong, editSong, patchSong, deleteSong, importFiles, exportZip }
 }

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { createLocalStorageAdapter, memoryStore, PREFIX, type KeyValueStore } from '../storage/localStorage.ts'
 import { Toast } from './controls.tsx'
 import { useRoute, useToast } from './hooks.ts'
+import { ChordLibrary } from './ChordLibrary.tsx'
 import { Library } from './Library.tsx'
 import { SongEditor } from './SongEditor.tsx'
 import { newSong } from '../model/songs.ts'
@@ -35,7 +36,7 @@ export default function App() {
   const book = useSongbook(adapter, firstRun)
   const [route, go] = useRoute()
   const [toast, notify] = useToast()
-  const song = route.name !== 'library' ? book.songs.find((s) => s.id === route.id) : undefined
+  const song = route.name === 'song' || route.name === 'edit' ? book.songs.find((s) => s.id === route.id) : undefined
 
   const createSong = () => {
     const s = newSong()
@@ -51,8 +52,11 @@ export default function App() {
             Pocket <i>Songbook</i>
           </a>
           <nav aria-label="Sections">
-            <a href="#/" aria-current="page">
+            <a href="#/" aria-current={route.name === 'chords' ? undefined : 'page'}>
               Songs
+            </a>
+            <a href="#/chords" aria-current={route.name === 'chords' ? 'page' : undefined}>
+              Chords
             </a>
           </nav>
         </div>
@@ -64,7 +68,15 @@ export default function App() {
         {book.error && <p className="warn small">Could not save: {book.error}</p>}
         {book.status === 'loading' ? (
           <p className="muted">Loading…</p>
-        ) : route.name !== 'library' && !song ? (
+        ) : route.name === 'chords' ? (
+          <ChordLibrary
+            songs={book.songs}
+            library={book.library}
+            custom={book.custom}
+            onSave={book.saveChords}
+            notify={notify}
+          />
+        ) : (route.name === 'song' || route.name === 'edit') && !song ? (
           <p>
             That song is not here. <a href="#/">Back to songs</a>
           </p>

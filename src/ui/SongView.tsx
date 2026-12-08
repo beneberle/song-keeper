@@ -6,10 +6,12 @@ import type { ChordLibrary, Instrument, Song } from '../model/types.ts'
 import { displaySteps, keyNames } from '../theory/keys.ts'
 import { LABELS } from '../theory/tuning.ts'
 import { exportSong } from '../storage/files.ts'
+import { fileStem, toChordPro } from '../model/chordpro.ts'
 import { ChordDiagram } from './ChordDiagram.tsx'
 import { FavoriteButton, Segmented, Stepper } from './controls.tsx'
 import { signed } from './format.ts'
 import { downloadBlob } from './download.ts'
+import { printableHTML } from './printable.tsx'
 import { hrefFor, useCharWidth, useContainerWidth } from './hooks.ts'
 import { Lyrics } from './Lyrics.tsx'
 import { TabRows } from './TabBlock.tsx'
@@ -170,6 +172,22 @@ export function SongView({
           }}
         >
           Song file
+        </button>
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() =>
+            downloadBlob(fileStem(song.title) + '.html', new Blob([printableHTML(song, library)], { type: 'text/html' }))
+          }
+        >
+          Printable page
+        </button>
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() => downloadBlob(fileStem(song.title) + '.cho', new Blob([toChordPro(song)], { type: 'text/plain' }))}
+        >
+          ChordPro
         </button>
       </div>
 

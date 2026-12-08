@@ -37,7 +37,7 @@ reference/
 3. ~~**Storage**~~ Done: the `StorageAdapter` interface, a localStorage adapter, song and chord files written the same way every time (`updated` changes only when content does), and export/import (one song, a zip of all songs, prototype exports, merge by `id`). The File System Access adapter is still a stretch goal.
 4. ~~**Views**~~ Done: Library (search, tag and favorite filters, sample song on first run, export all as a zip, import files), SongView (Chords, then Tablature, then Lyrics, with instrument, transpose, capo and chords-in-lyrics controls, print and a song file download), ChordDiagram, TabBlock and Lyrics. The ChordPro export and the printable HTML page are part of step 6.
 5. ~~**Editor**~~ Done: SongEditor (title, artist, year, time signature, key and mode, tags; New song, Edit and Delete), sections (rename, move, copy as "Verse 2", delete), the BarGrid with its toolbar (divisions, Clear, Duplicate bar, Delete bar, + Bar), the diatonic palette, the root and quality picker, free-text chords, lyric chord chips, the auto tab pattern and hand-edited tab.
-6. **Chords screen**, print stylesheet and ChordPro export.
+6. ~~**Chords screen**, print stylesheet and ChordPro export~~ Done: instrument toggle, quality filter, editing shapes (`x,3,2,0,1,0` or `x32010`), adding and removing your own chords, "Fill missing chords" (chords your songs use that have no shape), reset to seeded shapes, a print stylesheet, a printable HTML page and ChordPro export.
 7. **Polish**: keyboard access, dark mode, and layout checks at 400px and 1000px.
 
 When the MVP is done, it should pass the acceptance checklist in `CLAUDE.md`. Ideas left out of the MVP are listed in its Backlog.

@@ -728,7 +728,67 @@ table.tabgrid input {
   margin-top: 18px;
 }
 
+/* chords screen */
+.rootlabel {
+  font: 700 1.2rem var(--display);
+  margin: 18px 0 6px;
+}
+.cgrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chordcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 8px 6px;
+  min-width: 92px;
+}
+.chordcard.custom {
+  border-color: var(--accent);
+}
+.chordcard .acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.chordcard .cedit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.chordcard .cedit input {
+  width: 150px;
+  font-family: var(--mono);
+}
+.mono {
+  font-family: var(--mono);
+}
+.badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
 @media print {
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --panel: #fff;
+    --ink: #000;
+    --muted: #444;
+    --line: #999;
+    --chord: #8a2a0c;
+  }
   .noprint,
   .toast,
   .warn {
@@ -738,6 +798,7 @@ table.tabgrid input {
   body {
     background: #fff;
     color: #000;
+    font-size: 11pt;
   }
   main {
     padding: 0;
@@ -747,5 +808,24 @@ table.tabgrid input {
     border: 0;
     padding: 0;
     margin: 0;
+  }
+  /* Never clip tab on paper: wrap bars instead of scrolling */
+  .trow {
+    overflow: visible;
+    flex-wrap: wrap;
+  }
+  .part {
+    break-after: avoid;
+  }
+  .sec,
+  .tm,
+  .ln {
+    break-inside: avoid;
+  }
+  .sec h4 {
+    break-after: avoid;
+  }
+  .chordstrip {
+    break-inside: avoid;
   }
 }
