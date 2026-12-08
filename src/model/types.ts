@@ -42,6 +42,11 @@ export interface Song {
 export interface Section {
   id: string
   name: string
+  /**
+   * Id of another section of the same song whose bars, lyrics and tab this one plays.
+   * A repeat's own bars, lyrics, pattern and tab are empty placeholders. See model/repeats.ts.
+   */
+  repeatOf?: string
   bars: Bar[]
   /** ChordPro-style: "[G]word [Em]word". */
   lyrics: string

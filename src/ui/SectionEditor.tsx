@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { placeChord, sectionChords, slotsOf, type Cursor } from '../model/bars.ts'
+import { barsText, placeChord, sectionChords, slotsOf, type Cursor } from '../model/bars.ts'
 import {
   addBar,
   addTabColumns,
@@ -17,11 +17,18 @@ import { QUALITIES, ROOTS, parseChord } from '../theory/chords.ts'
 import { diatonic } from '../theory/keys.ts'
 import { LABELS, stringCount } from '../theory/tuning.ts'
 import { BarGrid, BarTools } from './BarGrid.tsx'
+import { Lyrics } from './Lyrics.tsx'
 
 export interface SectionActions {
   /** Change this section, applied to its latest state. */
   edit: (fn: (sec: Section) => Section) => void
   copy: () => void
+  /** Add a repeat of this section below it. */
+  repeat: () => void
+  /** For a repeat: make it an ordinary section with its own copy of the content. */
+  unlink: () => void
+  /** For a repeat: go to the section it plays. */
+  editOriginal: () => void
   move: (dir: -1 | 1) => void
   remove: () => void
 }
@@ -29,6 +36,7 @@ export interface SectionActions {
 export function SectionEditor({
   song,
   sec,
+  original,
   index,
   library,
   width,
@@ -39,6 +47,8 @@ export function SectionEditor({
 }: {
   song: Song
   sec: Section
+  /** The section whose content this one plays: itself, or the original of a repeat. */
+  original: Section
   index: number
   library: ChordLibrary
   width: number
@@ -61,45 +71,36 @@ export function SectionEditor({
     if (next) setCursor(next)
   }
 
-  return (
-    <section className="card" aria-label={`Section: ${sec.name || 'untitled'}`}>
-      <div className="sechead">
-        <input
-          type="text"
-          value={sec.name}
-          aria-label="Section name"
-          onChange={(e) => {
-            const name = e.target.value
-            edit((s) => ({ ...s, name }))
-          }}
-        />
-        <button type="button" className="btn sm" title="Copy this section below" onClick={actions.copy}>
-          Copy
-        </button>
-        <button type="button" className="btn sm" aria-label="Move section up" disabled={index === 0} onClick={() => actions.move(-1)}>
-          ↑
-        </button>
-        <button
-          type="button"
-          className="btn sm"
-          aria-label="Move section down"
-          disabled={index === song.sections.length - 1}
-          onClick={() => actions.move(1)}
-        >
-          ↓
-        </button>
-        <button
-          type="button"
-          className="btn sm danger"
-          aria-label="Delete section"
-          disabled={song.sections.length <= 1}
-          title={song.sections.length <= 1 ? 'A song needs at least one section' : 'Delete section'}
-          onClick={actions.remove}
-        >
-          ✕
-        </button>
-      </div>
+  const head = <SectionHead song={song} sec={sec} index={index} actions={actions} />
 
+  if (sec.repeatOf)
+    return (
+      <section className="card repeat-card" id={'sec-' + sec.id} aria-label={`Section: ${sec.name || 'untitled'}, a repeat of ${original.name || 'untitled'}`}>
+        {head}
+        <p className="repeat-note">
+          Repeat of <b>{original.name || 'untitled'}</b>. It plays the same bars, lyrics and tab, and follows any change to them.
+        </p>
+        {barsText(original, song.time, 0) && <p className="progline">{barsText(original, song.time, 0)}</p>}
+        {original.lyrics.trim() && <Lyrics text={original.lyrics} steps={0} showChords />}
+        <div className="row">
+          <button type="button" className="btn sm" onClick={actions.editOriginal}>
+            Edit original
+          </button>
+          <button
+            type="button"
+            className="btn sm"
+            title="Make this an ordinary section with its own copy of the bars and lyrics"
+            onClick={actions.unlink}
+          >
+            Unlink
+          </button>
+        </div>
+      </section>
+    )
+
+  return (
+    <section className="card" id={'sec-' + sec.id} aria-label={`Section: ${sec.name || 'untitled'}`}>
+      {head}
       <h4 className="f">
         Chord progression · {song.time} · {sec.bars.length} bar{sec.bars.length === 1 ? '' : 's'}
       </h4>
@@ -144,6 +145,59 @@ export function SectionEditor({
 
       <TabField song={song} sec={sec} library={library} edit={edit} />
     </section>
+  )
+}
+
+function SectionHead({ song, sec, index, actions }: { song: Song; sec: Section; index: number; actions: SectionActions }) {
+  const { edit } = actions
+  return (
+    <div className="sechead">
+      <input
+        type="text"
+        value={sec.name}
+        id={'secname-' + sec.id}
+        aria-label="Section name"
+        onChange={(e) => {
+          const name = e.target.value
+          edit((s) => ({ ...s, name }))
+        }}
+      />
+      <button
+        type="button"
+        className="btn sm"
+        title={sec.repeatOf ? 'Add another repeat below' : 'Copy this section below'}
+        onClick={actions.copy}
+      >
+        Copy
+      </button>
+      {!sec.repeatOf && (
+        <button type="button" className="btn sm" title="Add a repeat below that plays this section and follows its changes" onClick={actions.repeat}>
+          Repeat
+        </button>
+      )}
+      <button type="button" className="btn sm" aria-label="Move section up" disabled={index === 0} onClick={() => actions.move(-1)}>
+        ↑
+      </button>
+      <button
+        type="button"
+        className="btn sm"
+        aria-label="Move section down"
+        disabled={index === song.sections.length - 1}
+        onClick={() => actions.move(1)}
+      >
+        ↓
+      </button>
+      <button
+        type="button"
+        className="btn sm danger"
+        aria-label="Delete section"
+        disabled={song.sections.length <= 1}
+        title={song.sections.length <= 1 ? 'A song needs at least one section' : 'Delete section'}
+        onClick={actions.remove}
+      >
+        ✕
+      </button>
+    </div>
   )
 }
 

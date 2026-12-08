@@ -37,6 +37,9 @@ function write(v: Json, indent: string): string {
 const canonicalBar = (b: Bar) => ({ div: b.div, cells: b.cells.slice() })
 const canonicalCols = (c: Cols | null) => (c ? { cols: c.cols.map((col) => col.slice()) } : null)
 
+/** A repeat is written as its id, name and the id of the section it plays. */
+const canonicalRepeat = (sec: Section) => ({ id: sec.id, name: sec.name, repeatOf: sec.repeatOf ?? '' })
+
 function canonicalSection(sec: Section, bars: Bar[]) {
   return {
     id: sec.id,
@@ -72,6 +75,7 @@ export function canonicalSong(song: Song, { trim = true }: CanonicalOptions = {}
     tags: song.tags.slice(),
     updated: song.updated,
     sections: song.sections.map((sec) => {
+      if (sec.repeatOf) return canonicalRepeat(sec)
       let bars = sec.bars
       if (trim) {
         bars = trimBars(sec.bars, song.time)

@@ -1,11 +1,13 @@
 import { barsText } from './bars.ts'
+import { expandRepeats } from './repeats.ts'
 import type { Song } from './types.ts'
 
 /**
  * A ChordPro file for a song, in its authored key: title, artist, year, time, key and capo
- * directives, then each section as a comment with its bar progression and its lyrics.
+ * directives, then each section as a comment with its bar progression and its lyrics. Repeats are written out in full.
  */
-export function toChordPro(s: Song): string {
+export function toChordPro(song: Song): string {
+  const s = expandRepeats(song)
   const lines = [`{title: ${s.title}}`]
   if (s.artist) lines.push(`{artist: ${s.artist}}`)
   if (s.year) lines.push(`{year: ${s.year}}`)

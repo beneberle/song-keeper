@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
+import { expandRepeats } from '../model/repeats.ts'
 import type { BarreOverrides, ChordLibrary, Song } from '../model/types.ts'
 import { BarresContext } from './barreContext.ts'
 import appCss from './app.css?raw'
@@ -28,7 +29,7 @@ export function printableHTML(song: Song, library: ChordLibrary, barres: BarreOv
     flushSync(() =>
       root.render(
         <BarresContext.Provider value={barres}>
-          <SongSheet song={song} library={library} />
+          <SongSheet song={expandRepeats(song)} library={library} />
         </BarresContext.Provider>,
       ),
     )

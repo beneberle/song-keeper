@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { TIME_SIGS, type Cursor } from '../model/bars.ts'
 import { addSection, cleanYear, copySectionIn, deleteSection, moveSection, parseTags, updateSection } from '../model/edit.ts'
 import { changeTime } from '../model/migrate.ts'
+import { originalOf, repeatSectionIn, repeatsOf, unlinkSection } from '../model/repeats.ts'
 import { SECTION_PRESETS } from '../model/songs.ts'
 import type { ChordLibrary, Instrument, Mode, Section, Song, TimeSig } from '../model/types.ts'
 import { ROOTS } from '../theory/chords.ts'
@@ -125,6 +126,7 @@ export function SongEditor({
             key={sec.id}
             song={song}
             sec={sec}
+            original={originalOf(song, sec)}
             index={i}
             library={library}
             width={width}
@@ -142,10 +144,25 @@ export function SongEditor({
                 })
                 if (name) notify(`Copied as ${name}.`)
               },
+              repeat: () => {
+                onEdit((s) => repeatSectionIn(s, sec.id))
+                notify(`Added a repeat of ${sec.name || 'this section'}. Move it into place with the arrows.`)
+              },
+              unlink: () => {
+                onEdit((s) => unlinkSection(s, sec.id))
+                notify(`${sec.name || 'This section'} now has its own copy to edit.`)
+              },
+              editOriginal: () => {
+                const orig = originalOf(song, sec)
+                document.getElementById('sec-' + orig.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                document.getElementById('secname-' + orig.id)?.focus({ preventScroll: true })
+              },
               move: (dir) => onEdit((s) => moveSection(s, sec.id, dir)),
               remove: () => {
+                const heir = sec.repeatOf ? undefined : repeatsOf(song, sec.id)[0]
                 onEdit((s) => deleteSection(s, sec.id))
                 if (active?.sid === sec.id) setActive(null)
+                if (heir) notify(`${heir.name || 'Its repeat'} now holds the bars and lyrics.`)
               },
             }}
           />

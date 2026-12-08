@@ -1,4 +1,5 @@
 import { newBar, setDivision, slotsOf, snapSlot } from './bars.ts'
+import { deleteSectionKeepingRepeats } from './repeats.ts'
 import { duplicateSectionAt, newSection, uid } from './songs.ts'
 import type { Bar, Division, Instrument, Section, Song } from './types.ts'
 
@@ -28,11 +29,8 @@ export function moveSection(song: Song, sid: string, dir: -1 | 1): Song {
   return { ...song, sections }
 }
 
-/** Remove a section. A song keeps at least one. */
-export function deleteSection(song: Song, sid: string): Song {
-  if (song.sections.length <= 1) return song
-  return { ...song, sections: song.sections.filter((s) => s.id !== sid) }
-}
+/** Remove a section. A song keeps at least one. Repeats of a removed original keep its content. */
+export const deleteSection = (song: Song, sid: string): Song => deleteSectionKeepingRepeats(song, sid)
 
 const withBars = (sec: Section, bars: Bar[]): Section => ({ ...sec, bars })
 const copyBar = (b: Bar): Bar => ({ div: b.div, cells: b.cells.slice() })

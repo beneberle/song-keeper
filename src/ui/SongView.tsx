@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { barsText, sectionChords } from '../model/bars.ts'
 import { songChords } from '../model/lyrics.ts'
+import { arrangement } from '../model/repeats.ts'
 import { sectionTab } from '../model/tab.ts'
 import type { ChordLibrary, Instrument, Song } from '../model/types.ts'
 import { displaySteps, keyNames } from '../theory/keys.ts'
@@ -44,11 +45,16 @@ export function SongSheet({
   const lookup = (key: string) => library[inst][key] ?? null
 
   const chords = songChords(song, steps)
-  const tabs = song.sections
+  // Each section in order with repeats resolved. Content plays in full the first time; later times are marked as repeats.
+  const order = arrangement(song)
+  const hasRepeats = order.some((o) => o.repeat)
+  const tabs = order
+    .filter((o) => !o.repeat)
+    .map((o) => o.sec)
     .filter((sec) => sectionChords(sec, song.time).length > 0 || sec.tab[inst])
     .map((sec) => ({ sec, blocks: sectionTab(sec, song.time, steps, inst, lookup) }))
     .filter((t) => t.blocks.length > 0)
-  const lyrics = song.sections.filter((sec) => sec.lyrics.trim())
+  const lyrics = order.filter((o) => o.sec.lyrics.trim())
 
   const sub = [
     song.artist,
@@ -66,6 +72,12 @@ export function SongSheet({
       <header className="sb-head">
         <h1>{song.title}</h1>
         <p>{sub}</p>
+        {hasRepeats && (
+          <p className="order">
+            <span className="sr-only">Section order: </span>
+            {order.map((o) => o.sec.name || 'Untitled').join(' · ')}
+          </p>
+        )}
       </header>
 
       <h3 className="part">Chords</h3>
@@ -113,12 +125,21 @@ export function SongSheet({
       {lyrics.length > 0 && (
         <>
           <h3 className="part">Lyrics</h3>
-          {lyrics.map((sec) => (
-            <section className="sec" key={sec.id}>
-              <h4>{sec.name}</h4>
-              <Lyrics text={sec.lyrics} steps={steps} showChords={song.lyricChords} />
-            </section>
-          ))}
+          {lyrics.map(({ sec, repeat, firstName }) =>
+            repeat ? (
+              <section className="sec repeat" key={sec.id}>
+                <h4>
+                  {sec.name}{' '}
+                  <span className="repeat-of">{sec.name === firstName ? '(repeat)' : `(repeat of ${firstName})`}</span>
+                </h4>
+              </section>
+            ) : (
+              <section className="sec" key={sec.id}>
+                <h4>{sec.name}</h4>
+                <Lyrics text={sec.lyrics} steps={steps} showChords={song.lyricChords} />
+              </section>
+            ),
+          )}
         </>
       )}
     </div>

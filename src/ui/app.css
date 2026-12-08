@@ -525,6 +525,16 @@ h1.page {
   align-items: baseline;
   flex-wrap: wrap;
 }
+.sb-head p.order {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.sec h4 .repeat-of {
+  font: 400 0.9rem var(--body);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
 .sec h4 .progline {
   font: 400 0.9rem var(--mono);
   color: var(--chord);
@@ -652,6 +662,26 @@ textarea {
 }
 .sechead .btn {
   flex: 0 0 auto;
+}
+/* Clear the sticky top bar when "Edit original" scrolls to a section. */
+.card[id^='sec-'] {
+  scroll-margin-top: 76px;
+}
+.repeat-card {
+  border-style: dashed;
+}
+.repeat-note {
+  margin: 10px 0 4px;
+}
+.repeat-card .progline {
+  font: 400 0.9rem var(--mono);
+  color: var(--chord);
+  overflow-wrap: anywhere;
+  margin: 4px 0 8px;
+}
+.repeat-card .lyrics {
+  color: var(--muted);
+  margin-bottom: 10px;
 }
 .brow {
   display: flex;

@@ -78,7 +78,8 @@ describe('serializeSong', () => {
     expect(out.sections[0].bars).toHaveLength(4)
     expect(out.sections[0].bars[0].cells[3]).toBe('C')
     expect(out.sections[1].bars).toEqual([newBar(6)])
-    expect(canonicalSong(s, { trim: false }).sections[0].bars).toHaveLength(6)
+    const first = canonicalSong(s, { trim: false }).sections[0]
+    expect('bars' in first && first.bars).toHaveLength(6)
   })
 })
 

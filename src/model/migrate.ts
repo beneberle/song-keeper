@@ -1,5 +1,6 @@
 import { PITCH_CLASS } from '../theory/chords.ts'
 import { barsFrom, fitBar, isTimeSig, newBar, slotsOf } from './bars.ts'
+import { normalizeRepeats } from './repeats.ts'
 import { SCHEMA, type Bar, type Cols, type Division, type Section, type Song, type TimeSig } from './types.ts'
 
 type Raw = Record<string, unknown>
@@ -33,7 +34,7 @@ function migrateSection(raw: unknown, time: TimeSig, index: number): Section {
   else bars = []
   if (!bars.length) bars = [newBar(n)]
   const tab = isObj(s.tab) ? s.tab : {}
-  return {
+  const sec: Section = {
     id: str(s.id) || `s${index + 1}`,
     name: str(s.name, 'Verse'),
     bars,
@@ -41,6 +42,9 @@ function migrateSection(raw: unknown, time: TimeSig, index: number): Section {
     pattern: s.pattern === 'strum' ? 'strum' : 'arpeggio',
     tab: { guitar: migrateCols(tab.guitar), ukulele: migrateCols(tab.ukulele) },
   }
+  const repeatOf = str(s.repeatOf)
+  if (repeatOf) sec.repeatOf = repeatOf
+  return sec
 }
 
 /**
@@ -51,7 +55,10 @@ function migrateSection(raw: unknown, time: TimeSig, index: number): Section {
 export function migrateSong(raw: unknown): Song {
   if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id) throw new Error('Not a song: missing id')
   const time: TimeSig = isTimeSig(raw.time) ? raw.time : '4/4'
-  const sections = Array.isArray(raw.sections) ? raw.sections.map((s, i) => migrateSection(s, time, i)) : []
+  const sections = normalizeRepeats(
+    Array.isArray(raw.sections) ? raw.sections.map((s, i) => migrateSection(s, time, i)) : [],
+    time,
+  )
   const key = str(raw.key)
   return {
     schema: SCHEMA,
