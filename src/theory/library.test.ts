@@ -52,8 +52,8 @@ describe('voicing lists', () => {
   })
 
   it('edits the primary, keeping the alternates, and drops a list equal to the seeded one', () => {
-    let c = setShape(emptyVoicings(), 'guitar', 'C', [-1, 3, 2, 0, 1, 3])
-    expect(c.guitar.C[0]).toEqual([-1, 3, 2, 0, 1, 3])
+    let c = setShape(emptyVoicings(), 'guitar', 'C', [-1, 3, 2, 0, 1, -1])
+    expect(c.guitar.C[0]).toEqual([-1, 3, 2, 0, 1, -1])
     expect(c.guitar.C.slice(1)).toEqual(seedC().slice(1))
     c = setShape(c, 'guitar', 'C', seedC()[0])
     expect(c.guitar).toEqual({})

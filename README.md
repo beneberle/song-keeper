@@ -26,7 +26,7 @@ src/
   ui/       Library, SongView, SongEditor, BarGrid, ChordLibrary, ...
 data/
   songs/<slug>.json   one file per song, schema: 1
-  chords.json         custom and edited chord shapes only
+  chords.json         custom and changed chord voicings only
 reference/
 ```
 
@@ -38,7 +38,8 @@ reference/
 4. ~~**Views**~~ Done: Library (search, tag and favorite filters, sample song on first run, export all as a zip, import files), SongView (Chords, then Tablature, then Lyrics, with instrument, transpose, capo and chords-in-lyrics controls, print and a song file download), ChordDiagram, TabBlock and Lyrics. The ChordPro export and the printable HTML page are part of step 6.
 5. ~~**Editor**~~ Done: SongEditor (title, artist, year, time signature, key and mode, tags; New song, Edit and Delete), sections (rename, move, copy as "Verse 2", delete), the BarGrid with its toolbar (divisions, Clear, Duplicate bar, Delete bar, + Bar), the diatonic palette, the root and quality picker, free-text chords, lyric chord chips, the auto tab pattern and hand-edited tab.
 6. ~~**Chords screen**, print stylesheet and ChordPro export~~ Done: instrument toggle, quality filter, editing shapes (`x,3,2,0,1,0` or `x32010`), adding and removing your own chords, "Fill missing chords" (chords your songs use that have no shape), reset to seeded shapes, a print stylesheet, a printable HTML page and ChordPro export.
-7. **Polish**: keyboard access, dark mode, and layout checks at 400px and 1000px.
+7. ~~**Chord library expansion**~~ Done: 22 chord qualities (adding aug, sus2, sus4, 6, m6, maj7, m7, m7b5, dim7, add9, madd9, 69, m69, 9, maj9, m9, 11 and 13 to the original four). Every chord has a primary voicing, used in songs, plus alternates. Guitar alternates are 1,031 voicings read from the diagrams on [guitar-chords.org.uk](https://www.guitar-chords.org.uk/), covering all 264 chords (fret numbers only, in `src/theory/scraped.ts`). Ukulele alternates come from the voicing search. The core primaries are unchanged. `chords.json` is now schema 2 (a list of voicings per chord), and older single-shape files still load. The Chords screen has a voicings panel to make a voicing primary, edit, remove or add one. Diagrams draw barres: an automatic one when more than four strings are fretted, and any barre you turn on per voicing (saved by fret pattern in `chords.json`).
+8. **Polish**: keyboard access, dark mode, and layout checks at 400px and 1000px.
 
 When the MVP is done, it should pass the acceptance checklist in `CLAUDE.md`. Ideas left out of the MVP are listed in its Backlog.
 
