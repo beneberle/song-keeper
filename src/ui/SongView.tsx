@@ -12,8 +12,6 @@ import { ChordDiagram } from './ChordDiagram.tsx'
 import { FavoriteButton, Segmented, Stepper } from './controls.tsx'
 import { signed } from './format.ts'
 import { downloadBlob } from './download.ts'
-import { printableHTML } from './printable.tsx'
-import { useBarreOverrides } from './barreContext.ts'
 import { hrefFor, useCharWidth, useContainerWidth, useTabOpen } from './hooks.ts'
 import { Lyrics } from './Lyrics.tsx'
 import { TabRows } from './TabBlock.tsx'
@@ -161,7 +159,6 @@ export function SongView({
   canEdit?: boolean
 }) {
   const keys = keyNames(song.key, song.mode, song.transpose, song.capo)
-  const barres = useBarreOverrides()
   const [tabOpen, toggleTab] = useTabOpen()
   const set = (patch: Partial<Song>) => onPatch(song.id, patch)
   return (
@@ -234,15 +231,17 @@ export function SongView({
         >
           Song file
         </button>
-        <button
-          type="button"
+        <a
           className="btn sm"
-          onClick={() =>
-            downloadBlob(fileStem(song.title) + '.html', new Blob([printableHTML(song, library, barres)], { type: 'text/html' }))
-          }
+          target="_blank"
+          href={hrefFor({
+            name: 'print',
+            id: song.id,
+            view: { instrument: song.instrument, transpose: song.transpose, capo: song.capo, lyricChords: song.lyricChords },
+          })}
         >
           Printable page
-        </button>
+        </a>
         <button
           type="button"
           className="btn sm"

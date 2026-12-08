@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { expandRepeats } from '../model/repeats.ts'
@@ -54,4 +55,48 @@ ${body}
     root.unmount()
     host.remove()
   }
+}
+
+/** Replace this document's head and body with a full HTML page, leaving the address as it is. */
+function showDocument(html: string): void {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const root = document.documentElement
+  root.removeAttribute('data-theme')
+  root.lang = doc.documentElement.lang
+  root.replaceChildren(document.adoptNode(doc.head), document.adoptNode(doc.body))
+  // The app is gone from this tab, so going to another address (Back, an edited hash) starts it again.
+  window.addEventListener('hashchange', () => location.reload(), { once: true })
+}
+
+/**
+ * The page at `#/song/<id>/print`: once the song is loaded, the tab becomes its printable page,
+ * so the address can be bookmarked, shared and reloaded.
+ */
+export function PrintPage({
+  song,
+  library,
+  barres,
+  loading,
+}: {
+  song: Song | undefined
+  library: ChordLibrary
+  barres: BarreOverrides
+  loading: boolean
+}) {
+  const shown = useRef(false)
+  useEffect(() => {
+    if (shown.current || loading || !song) return
+    // printableHTML renders through flushSync, which cannot run while React is committing, so wait a tick.
+    const timer = setTimeout(() => {
+      shown.current = true
+      showDocument(printableHTML(song, library, barres))
+    })
+    return () => clearTimeout(timer)
+  }, [song, library, barres, loading])
+  if (loading || song) return <p className="muted">Loading…</p>
+  return (
+    <p>
+      That song is not here. <a href="#/">Back to songs</a>
+    </p>
+  )
 }

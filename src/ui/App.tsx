@@ -9,6 +9,7 @@ import { Library } from './Library.tsx'
 import { SongEditor } from './SongEditor.tsx'
 import { newSong } from '../model/songs.ts'
 import { SongView } from './SongView.tsx'
+import { PrintPage } from './printable.tsx'
 import { useSongbook, type FirstRun } from './useSongbook.ts'
 import { nextTheme, THEME_LABEL, useTheme } from './theme.ts'
 import { Account } from './Account.tsx'
@@ -71,7 +72,7 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
   const [route, go] = useRoute()
   const [toast, notify] = useToast()
   const [theme, setTheme] = useTheme()
-  const song = route.name === 'song' || route.name === 'edit' ? book.songs.find((s) => s.id === route.id) : undefined
+  const song = 'id' in route ? book.songs.find((s) => s.id === route.id) : undefined
 
   const title =
     route.name === 'chords'
@@ -80,7 +81,7 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
         ? 'Account'
         : route.name === 'edit'
         ? `Edit ${song?.title || 'song'}`
-        : route.name === 'song'
+        : route.name === 'song' || route.name === 'print'
           ? song?.title || 'Song'
           : 'Songs'
   useEffect(() => {
@@ -124,6 +125,17 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
     const s = newSong()
     book.saveSong(s)
     go({ name: 'edit', id: s.id })
+  }
+
+  if (route.name === 'print') {
+    return (
+      <PrintPage
+        song={song && { ...song, ...route.view }}
+        library={book.library}
+        barres={book.custom.barres}
+        loading={book.status === 'loading'}
+      />
+    )
   }
 
   return (
