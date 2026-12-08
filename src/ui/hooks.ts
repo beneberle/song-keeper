@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { RELAYOUT_THRESHOLD } from '../model/layout.ts'
+import { PREFIX } from '../storage/localStorage.ts'
 
 export type Route = { name: 'library' } | { name: 'chords' } | { name: 'song'; id: string } | { name: 'edit'; id: string }
 
@@ -84,4 +85,28 @@ export function useToast(): [string, (msg: string) => void] {
   }, [])
   useEffect(() => () => window.clearTimeout(timer.current), [])
   return [msg, show]
+}
+
+const TAB_OPEN_KEY = PREFIX + 'tab-open'
+
+/** Whether the song view shows tablature. A device preference, never saved with songs. */
+export function useTabOpen(): [boolean, () => void] {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(TAB_OPEN_KEY) !== '0'
+    } catch {
+      return true
+    }
+  })
+  const toggle = useCallback(() => {
+    const next = !open
+    setOpen(next)
+    try {
+      if (next) localStorage.removeItem(TAB_OPEN_KEY)
+      else localStorage.setItem(TAB_OPEN_KEY, '0')
+    } catch {
+      // No storage: the choice lasts for this visit only.
+    }
+  }, [open])
+  return [open, toggle]
 }

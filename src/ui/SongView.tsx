@@ -13,7 +13,7 @@ import { signed } from './format.ts'
 import { downloadBlob } from './download.ts'
 import { printableHTML } from './printable.tsx'
 import { useBarreOverrides } from './barreContext.ts'
-import { hrefFor, useCharWidth, useContainerWidth } from './hooks.ts'
+import { hrefFor, useCharWidth, useContainerWidth, useTabOpen } from './hooks.ts'
 import { Lyrics } from './Lyrics.tsx'
 import { TabRows } from './TabBlock.tsx'
 
@@ -23,7 +23,18 @@ const INSTRUMENT_OPTIONS = [
 ] as const
 
 /** The song sheet: header, then Chords, Tablature and Lyrics, in that order. */
-export function SongSheet({ song, library }: { song: Song; library: ChordLibrary }) {
+export function SongSheet({
+  song,
+  library,
+  tabOpen = true,
+  onToggleTab,
+}: {
+  song: Song
+  library: ChordLibrary
+  /** Whether tablature is shown. Without `onToggleTab` the heading is plain (as on the printable page). */
+  tabOpen?: boolean
+  onToggleTab?: () => void
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const width = useContainerWidth(ref)
   const charWidth = useCharWidth()
@@ -68,15 +79,34 @@ export function SongSheet({ song, library }: { song: Song; library: ChordLibrary
 
       {tabs.length > 0 && (
         <>
-          <h3 className="part">Tablature</h3>
-          {tabs.map(({ sec, blocks }) => (
-            <section className="sec" key={sec.id}>
-              <h4>
-                {sec.name} <span className="progline">{barsText(sec, song.time, steps)}</span>
-              </h4>
-              <TabRows blocks={blocks} labels={LABELS[inst]} width={width} charWidth={charWidth} />
-            </section>
-          ))}
+          {onToggleTab ? (
+            <h3 className="part">
+              <button
+                type="button"
+                className="part-toggle"
+                aria-expanded={tabOpen}
+                aria-controls="sheet-tab"
+                onClick={onToggleTab}
+              >
+                <span className="caret" aria-hidden="true">
+                  ▸
+                </span>
+                Tablature
+              </button>
+            </h3>
+          ) : (
+            <h3 className="part">Tablature</h3>
+          )}
+          <div id="sheet-tab" hidden={!tabOpen}>
+            {tabs.map(({ sec, blocks }) => (
+              <section className="sec" key={sec.id}>
+                <h4>
+                  {sec.name} <span className="progline">{barsText(sec, song.time, steps)}</span>
+                </h4>
+                <TabRows blocks={blocks} labels={LABELS[inst]} width={width} charWidth={charWidth} />
+              </section>
+            ))}
+          </div>
         </>
       )}
 
@@ -106,6 +136,7 @@ export function SongView({
 }) {
   const keys = keyNames(song.key, song.mode, song.transpose, song.capo)
   const barres = useBarreOverrides()
+  const [tabOpen, toggleTab] = useTabOpen()
   const set = (patch: Partial<Song>) => onPatch(song.id, patch)
   return (
     <>
@@ -193,7 +224,7 @@ export function SongView({
         </button>
       </div>
 
-      <SongSheet song={song} library={library} />
+      <SongSheet song={song} library={library} tabOpen={tabOpen} onToggleTab={toggleTab} />
     </>
   )
 }
