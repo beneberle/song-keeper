@@ -4,14 +4,16 @@ A personal songbook web app for learning and reference on guitar and ukulele. So
 
 ## Stack and repo layout
 
-Vite + React + TypeScript. No backend. Vitest for unit tests.
+Vite + React + TypeScript, deployed on Vercel (project `song-keeper`, https://song-keeper.vercel.app; pushes to `main` deploy production). A few Vercel Functions in `api/` store songs in Neon Postgres. Vitest for unit tests.
 
 ```
 src/
   theory/       chords.ts (parse, transpose, display), seeder.ts (voicings), tuning.ts
   model/        types.ts, migrate.ts, bars.ts (division/slot rules), tab.ts (tab generation), layout.ts (row wrapping)
-  storage/      adapter.ts (interface), localStorage.ts, files.ts (export/import), github.ts (sync)
+  storage/      adapter.ts (interface), api.ts (server adapter, sign-in), localStorage.ts, files.ts (export/import)
   ui/           Library, SongView, SongEditor, BarGrid, ChordLibrary, ChordDiagram, TabBlock, Lyrics
+api/            Vercel Functions: songs/index.ts, songs/[id].ts, chords.ts, session.ts, _lib.ts (db, auth)
+scripts/        import-data.ts (copy data/ into the database)
 data/
   songs/        one JSON file per song, e.g. morning-light.json
   chords.json   custom and edited chord shapes only
@@ -20,9 +22,9 @@ reference/prototype.html
 
 Keep `theory/`, `model/` and `storage/` free of React so they are unit-testable.
 
-## Storage and Git (important)
+## Storage (important)
 
-Git is the source of truth. The owner tracks `data/` in this repo.
+The Neon database is the source of truth: table `songs` (id, doc jsonb, updated) and table `chords` (one row, the chords document). Anyone can read through `/api`; writes need the editor cookie, set by signing in with the `APP_PASSPHRASE` env var (an HMAC of the passphrase, HttpOnly, SameSite=Strict, Path=/api). Songs in `data/` are the files the database was filled from (`scripts/import-data.ts`), and the file format below is still what exports write.
 
 - One file per song: `data/songs/<slug>.json`. The slug comes from the title (lowercase, hyphens, ASCII). The file also holds a stable `id`, so renaming a song renames the file but keeps the id.
 - `data/chords.json` stores only shapes the user added or edited. The seeded library is generated in code, so seed improvements never create data diffs.
@@ -30,10 +32,10 @@ Git is the source of truth. The owner tracks `data/` in this repo.
 - `schema: 1` in every song file. Migrations live in `model/migrate.ts` and run on read.
 - The app talks to storage only through `StorageAdapter` (`listSongs`, `loadSong`, `saveSong`, `deleteSong`, `loadChords`, `saveChords`).
 
-MVP adapters:
-1. LocalStorage adapter, the default working copy.
-2. Files: export one song as JSON, export all as a zip of `songs/*.json` plus `chords.json`, and import by multi-select of song files or a zip. Importing merges by `id`. A newer `updated` wins; on a tie, keep the existing one.
-3. GitHub sync (`storage/github.ts`, `ui/useSync.ts`, the Sync screen) keeps devices in step through the repo itself. localStorage stays the working copy; sync reconciles it with `data/songs/*.json` and `data/chords.json` on one branch through the GitHub REST API and pushes local changes as one commit ("Update <title> from the app", or "Sync N changes from the app" with a list). It is a three-way merge against the blob shas of the last sync: a side that changed wins; if both changed, the newer `updated` wins (a tie keeps the repo's copy) and an edit beats a deletion; custom chords merge with local entries winning. It runs on start, when the page is shown again, 30 seconds after the last edit and on leaving the editor. Unreadable files in the repo are left alone, and the untouched sample song is not pushed. The token (fine-grained, Contents read and write on this repo only) and the sync state are stored in this browser only, never in `data/`.
+Adapters:
+1. Server adapter (`storage/api.ts`), used when `/api/session` answers JSON (Vercel, `vercel dev`). Saves of one song are sent as one PUT about 800 ms after the last change and flushed on leaving the editor or hiding the page. The last list and chords read are cached in localStorage so the app opens offline. Signed out, a read-only wrapper drops writes and the UI hides New song, Edit and Import.
+2. LocalStorage adapter, used when there is no API (`npm run dev`).
+3. Files: export one song as JSON, export all as a zip of `songs/*.json` plus `chords.json`, and import by multi-select of song files or a zip. Importing merges by `id`. A newer `updated` wins; on a tie, keep the existing one.
 4. Stretch: a File System Access API adapter (Chromium) that reads and writes a chosen repo folder directly. Keep the adapter interface so this drops in.
 
 ## Data model
@@ -137,7 +139,7 @@ Drag chords onto lyric syllables; more strum and picking patterns; ChordPro impo
 - Change a 4/4 half-note bar to 1/4 and back, and see the hidden chords return.
 - Transpose +2 with capo 2 and see unchanged shapes but a different sounding key.
 - Duplicate "Verse 1" and edit the copy without changing the original.
-- Edit one song and see exactly one file change in `git diff`.
+- Edit one song on one device and see the change on another after a reload.
 - No horizontal page scroll at 400px width.
 
 ## Conventions

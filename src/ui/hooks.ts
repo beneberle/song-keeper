@@ -2,11 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { RELAYOUT_THRESHOLD } from '../model/layout.ts'
 import { PREFIX } from '../storage/localStorage.ts'
 
-export type Route = { name: 'library' } | { name: 'chords' } | { name: 'sync' } | { name: 'song'; id: string } | { name: 'edit'; id: string }
+export type Route = { name: 'library' } | { name: 'chords' } | { name: 'account' } | { name: 'song'; id: string } | { name: 'edit'; id: string }
 
 export function parseHash(hash: string): Route {
   if (hash === '#/chords') return { name: 'chords' }
-  if (hash === '#/sync') return { name: 'sync' }
+  if (hash === '#/account' || hash === '#/sync') return { name: 'account' }
   const m = /^#\/song\/([^/]+)(\/edit)?$/.exec(hash)
   if (!m) return { name: 'library' }
   const id = decodeURIComponent(m[1])
@@ -16,7 +16,7 @@ export function parseHash(hash: string): Route {
 export function hrefFor(r: Route): string {
   if (r.name === 'library') return '#/'
   if (r.name === 'chords') return '#/chords'
-  if (r.name === 'sync') return '#/sync'
+  if (r.name === 'account') return '#/account'
   const base = `#/song/${encodeURIComponent(r.id)}`
   return r.name === 'edit' ? base + '/edit' : base
 }

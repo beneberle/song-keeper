@@ -173,46 +173,6 @@ nav a {
   font-weight: 600;
   text-decoration: none;
 }
-nav a.synclink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.syncdot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--muted);
-  flex: 0 0 auto;
-}
-.syncdot.synced {
-  background: var(--accent);
-  box-shadow: none;
-}
-.syncdot.pending,
-.syncdot.syncing {
-  background: var(--chord);
-  box-shadow: none;
-}
-.syncdot.syncing {
-  animation: syncpulse 1s ease-in-out infinite alternate;
-}
-.syncdot.error {
-  background: var(--danger);
-  box-shadow: none;
-}
-@keyframes syncpulse {
-  to {
-    opacity: 0.3;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .syncdot.syncing {
-    animation: none;
-  }
-}
 .help {
   margin-top: 8px;
 }
@@ -246,15 +206,8 @@ nav a[aria-current='page'] {
   nav a {
     padding: 8px 9px;
   }
-  /* Only the status dot fits beside Songs and Chords; the link keeps its accessible name. */
   nav {
     gap: 2px;
-  }
-  nav a.synclink {
-    padding: 8px 8px;
-  }
-  .synctext {
-    display: none;
   }
 }
 main {

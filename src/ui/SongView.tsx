@@ -150,10 +150,12 @@ export function SongView({
   song,
   library,
   onPatch,
+  canEdit = true,
 }: {
   song: Song
   library: ChordLibrary
   onPatch: (id: string, patch: Partial<Song>) => void
+  canEdit?: boolean
 }) {
   const keys = keyNames(song.key, song.mode, song.transpose, song.capo)
   const barres = useBarreOverrides()
@@ -167,9 +169,11 @@ export function SongView({
         </a>
         <div className="spacer" />
         <FavoriteButton on={song.favorite} title={song.title} onToggle={() => set({ favorite: !song.favorite })} />
-        <a className="btn" href={hrefFor({ name: 'edit', id: song.id })}>
-          Edit
-        </a>
+        {canEdit && (
+          <a className="btn" href={hrefFor({ name: 'edit', id: song.id })}>
+            Edit
+          </a>
+        )}
       </div>
 
       <div className="row noprint controls">

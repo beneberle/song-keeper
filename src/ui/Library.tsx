@@ -25,9 +25,11 @@ export function Library({
 }: {
   songs: Song[]
   onPatch: (id: string, patch: Partial<Song>) => void
-  onImport: (files: File[]) => Promise<ImportSummary>
+  /** Absent when this browser may not edit (signed out). */
+  onImport?: (files: File[]) => Promise<ImportSummary>
   exportZip: () => Blob
-  onNew: () => void
+  /** Absent when this browser may not edit (signed out). */
+  onNew?: () => void
   notify: (msg: string) => void
 }) {
   const [query, setQuery] = useState('')
@@ -38,7 +40,7 @@ export function Library({
   const list = filterSongs(songs, { query, tag, favoritesOnly })
 
   const onFiles = async (files: FileList | null) => {
-    if (!files?.length) return
+    if (!files?.length || !onImport) return
     try {
       notify(summarize(await onImport([...files])))
     } catch (e) {
@@ -53,9 +55,11 @@ export function Library({
       <div className="row">
         <h1 className="page">Songs</h1>
         <div className="spacer" />
-        <button type="button" className="btn primary" onClick={onNew}>
-          New song
-        </button>
+        {onNew && (
+          <button type="button" className="btn primary" onClick={onNew}>
+            New song
+          </button>
+        )}
       </div>
       <input
         type="search"
@@ -109,8 +113,8 @@ export function Library({
       <section className="card">
         <h3>Song files</h3>
         <p className="small muted">
-          Export a zip of <code>songs/*.json</code> and <code>chords.json</code> to commit to the repo's <code>data/</code> folder.
-          Import song files, a zip or a prototype export; a newer copy of a song replaces an older one.
+          Export a zip of <code>songs/*.json</code> and <code>chords.json</code> as a backup.
+          {onImport && ' Import song files, a zip or a prototype export; a newer copy of a song replaces an older one.'}
         </p>
         <div className="row">
           <button
@@ -121,9 +125,11 @@ export function Library({
           >
             Export all (zip)
           </button>
-          <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
-            Import files…
-          </button>
+          {onImport && (
+            <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
+              Import files…
+            </button>
+          )}
           <input
             ref={fileInput}
             type="file"

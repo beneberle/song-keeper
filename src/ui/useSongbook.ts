@@ -41,7 +41,7 @@ export interface Songbook {
   deleteSong: (id: string) => void
   importFiles: (files: readonly File[]) => Promise<ImportSummary>
   exportZip: () => Blob
-  /** Read songs and chords again from storage, after something else (sync) changed it. */
+  /** Read songs and chords again from storage, after something else changed it. */
   reload: () => Promise<void>
 }
 
@@ -49,7 +49,7 @@ export interface Songbook {
  * Songs and chords loaded through a StorageAdapter. State updates at once; writes run behind it.
  * When storage is empty and `firstRun.check()` is true, the sample song is added and `firstRun.done()` called.
  * The sample has a fixed id, so a repeated first run (React StrictMode) saves it twice harmlessly.
- * `onWrite` is called after every change the user makes, so sync can schedule a push.
+ * `onWrite` is called after every change the user makes.
  */
 export function useSongbook(adapter: StorageAdapter, firstRun: FirstRun, onWrite?: () => void): Songbook {
   const [status, setStatus] = useState<Songbook['status']>('loading')

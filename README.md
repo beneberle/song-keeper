@@ -2,7 +2,7 @@
 
 A personal songbook for learning and playing songs on guitar and ukulele. Each song holds lyrics and a chord progression laid out in bars. From that, the app draws chord diagrams, generates tablature (arpeggio or strum) and shows lyrics with chords above the words. Transpose and capo are applied only when displaying, so stored songs keep their original chords.
 
-There is no backend. Songs are stored as one JSON file per song under `data/`, and Git is the source of truth, so edits show up as small, readable diffs.
+The app runs on Vercel at https://song-keeper.vercel.app. Songs live in a Neon Postgres database behind a few Vercel Functions (`api/`), so every device sees the same songs. Anyone with the link can read them; editing needs a passphrase. The JSON files under `data/` are the starting point the database was filled from, and Export all still writes songs in that format as a backup.
 
 ## Status
 
@@ -22,8 +22,10 @@ Vite + React + TypeScript, Vitest for unit tests.
 src/
   theory/   chords, voicing seeder, tunings          (no React)
   model/    types, migrations, bars, tab, layout     (no React)
-  storage/  StorageAdapter, localStorage, file export/import, GitHub sync (no React)
+  storage/  StorageAdapter, server API adapter, localStorage, file export/import (no React)
   ui/       Library, SongView, SongEditor, BarGrid, ChordLibrary, ...
+api/        Vercel Functions: songs, chords, session (sign-in)
+scripts/    import-data.ts, a one-off copy of data/ into the database
 data/
   songs/<slug>.json   one file per song, schema: 1
   chords.json         custom and changed chord voicings only
@@ -41,7 +43,7 @@ reference/
 7. ~~**Chord library expansion**~~ Done: 22 chord qualities (adding aug, sus2, sus4, 6, m6, maj7, m7, m7b5, dim7, add9, madd9, 69, m69, 9, maj9, m9, 11 and 13 to the original four). Every chord has a primary voicing, used in songs, plus alternates. Guitar alternates are 1,031 voicings gathered from online sources, covering all 264 chords (fret numbers only, in `src/theory/scraped.ts`). Ukulele alternates come from the voicing search. The core primaries are unchanged. `chords.json` is now schema 2 (a list of voicings per chord), and older single-shape files still load. The Chords screen has a voicings panel to make a voicing primary, edit, remove or add one. Diagrams draw barres: an automatic one when more than four strings are fretted, and any barre you turn on per voicing (saved by fret pattern in `chords.json`).
 8. ~~**Polish**~~ Done: a theme button in the top bar (Auto follows the system, or force Light or Dark; saved on this device only, never in `data/`). For the keyboard: a skip link; focus moves to the new page after navigation, and each page sets its own title. The bar grid is one Tab stop: arrow keys, Home and End move between slots and bars, and Delete or Backspace clears a slot. Escape cancels a voicing edit or closes the voicings panel. Every page was checked for horizontal scroll at 400px and 1000px.
 
-9. **Sync across devices** through this GitHub repo. On the Sync screen, enter the repo, branch and a fine-grained token with Contents read and write on this repo only. The app then commits song and chord changes to `data/` itself and pulls other devices' commits when it opens or comes back into view. Run `git pull` in your checkout to get the app's commits. To use it on a phone, the app has to be hosted somewhere (it is a static site, and the songs come from GitHub with your token, not from the host).
+9. ~~**Sync across devices**~~ Done: songs and chords are stored in a Neon Postgres database through Vercel Functions. Open the site on any device to read them; sign in with the passphrase (Sign in in the top bar) on each device you edit from. Edits are saved about a second after you stop typing, and when you leave the editor or the page.
 
 When the MVP is done, it should pass the acceptance checklist in `CLAUDE.md`. Ideas left out of the MVP are listed in its Backlog.
 
@@ -60,6 +62,22 @@ npm run build       # type-check and build to dist/
 
 Unit tests sit next to the code as `src/**/*.test.ts`. Run `npm test` and `npm run build` before committing.
 
-### Deploys
+`npm run dev` has no API, so the app falls back to keeping songs in this browser's localStorage. To work against the database locally, run `vercel dev` (after `vercel link` and `vercel env pull .env.local`), which serves the app and `api/` together.
 
-Every push to `main` deploys the app to GitHub Pages at https://beneberle.github.io/song-keeper/ through `.github/workflows/pages.yml`, which runs the tests, builds with `BASE_PATH=/song-keeper/` (read as Vite's `base` in `vite.config.ts`) and publishes `dist/`. You can also run it by hand from the Actions tab. The build is static: it holds only the code and the built-in sample song, never files from `data/` or a token. Songs reach each device through the Sync screen (`#/sync`). Routes are hash routes, so reloading any page works without server rewrites.
+### Deploys and the database
+
+The Vercel project `song-keeper` is connected to this repo: every push to `main` deploys production at https://song-keeper.vercel.app, and every other branch or pull request gets a preview URL. Vercel builds with `npm run build` and serves `dist/` plus the functions in `api/`. Routes are hash routes, so reloading any page works without rewrites. The build holds no songs and no secrets.
+
+Environment variables on the Vercel project:
+
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Set by the Neon integration (`song-keeper-db`). The tables `songs` and `chords` are created on first use |
+| `APP_PASSPHRASE` | The passphrase for editing. Changing it signs every device out |
+
+To copy the songs in `data/` into the database (a song already there is replaced only by a newer file):
+
+```bash
+vercel env pull .env.local
+node --env-file=.env.local scripts/import-data.ts
+```

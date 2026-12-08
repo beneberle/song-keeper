@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createApiAdapter, detectBackend, readOnly, signIn, signOut, type Backend } from '../storage/api.ts'
 import { createLocalStorageAdapter, memoryStore, PREFIX, type KeyValueStore } from '../storage/localStorage.ts'
 import { Toast } from './controls.tsx'
 import { useRoute, useToast } from './hooks.ts'
@@ -10,8 +11,7 @@ import { newSong } from '../model/songs.ts'
 import { SongView } from './SongView.tsx'
 import { useSongbook, type FirstRun } from './useSongbook.ts'
 import { nextTheme, THEME_LABEL, useTheme } from './theme.ts'
-import { SyncSettings } from './SyncSettings.tsx'
-import { SYNC_LABEL, useGitHubSync } from './useSync.ts'
+import { Account } from './Account.tsx'
 import './app.css'
 
 const SEEDED_KEY = PREFIX + 'seeded'
@@ -28,23 +28,46 @@ function openStore(): { store: KeyValueStore; persistent: boolean } {
   }
 }
 
+const NO_FIRST_RUN: FirstRun = { check: () => false, done: () => {} }
+
+/** Find out whether there is a server (the deployed site, `vercel dev`) before loading any songs. */
 export default function App() {
-  const { store, adapter, firstRun, persistent } = useMemo(() => {
-    const { store, persistent } = openStore()
-    const firstRun: FirstRun = {
-      check: () => store.getItem(SEEDED_KEY) === null,
-      done: () => store.setItem(SEEDED_KEY, '1'),
-    }
-    return { store, adapter: createLocalStorageAdapter(store), firstRun, persistent }
-  }, [])
-  // The songbook tells sync about edits; sync tells the songbook to reload after pulling.
-  const noteWrite = useRef<() => void>(() => {})
-  const onWrite = useCallback(() => noteWrite.current(), [])
-  const book = useSongbook(adapter, firstRun, onWrite)
-  const sync = useGitHubSync(store, adapter, book.reload, book.status === 'ready')
+  const [backend, setBackend] = useState<Backend | null>(null)
   useEffect(() => {
-    noteWrite.current = sync.noteWrite
-  }, [sync.noteWrite])
+    void detectBackend().then(setBackend)
+  }, [])
+  if (!backend) return <p className="muted">Loading…</p>
+  return <Songbook backend={backend} setBackend={setBackend} />
+}
+
+function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: Backend) => void }) {
+  const { store, persistent } = useMemo(() => openStore(), [])
+  const server = useMemo(() => createApiAdapter({ cache: store }), [store])
+  const canEdit = backend.kind === 'local' || backend.editor
+  // Signed out, songs are read from the server and changes stay on screen only.
+  const adapter = useMemo(
+    () => (backend.kind === 'local' ? createLocalStorageAdapter(store) : canEdit ? server : readOnly(server)),
+    [backend.kind, canEdit, server, store],
+  )
+  const firstRun = useMemo<FirstRun>(
+    () =>
+      backend.kind === 'local'
+        ? { check: () => store.getItem(SEEDED_KEY) === null, done: () => store.setItem(SEEDED_KEY, '1') }
+        : NO_FIRST_RUN,
+    [backend.kind, store],
+  )
+  const book = useSongbook(adapter, firstRun)
+  // Send edits still waiting to be saved when the page is hidden or closed.
+  useEffect(() => {
+    const flush = () => void server.flush()
+    const onHide = () => document.visibilityState === 'hidden' && flush()
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onHide)
+    }
+  }, [server])
   const [route, go] = useRoute()
   const [toast, notify] = useToast()
   const [theme, setTheme] = useTheme()
@@ -53,8 +76,8 @@ export default function App() {
   const title =
     route.name === 'chords'
       ? 'Chords'
-      : route.name === 'sync'
-        ? 'Sync'
+      : route.name === 'account'
+        ? 'Account'
         : route.name === 'edit'
         ? `Edit ${song?.title || 'song'}`
         : route.name === 'song'
@@ -76,13 +99,26 @@ export default function App() {
     mainRef.current?.focus({ preventScroll: true })
   }, [routeKey])
 
-  // Leaving the editor pushes the edits made there instead of waiting for the timer.
+  // Leaving the editor saves the edits made there instead of waiting for the timer.
   const prevRoute = useRef(route.name)
-  const { syncNow, status: syncStatus } = sync
   useEffect(() => {
-    if (prevRoute.current === 'edit' && route.name !== 'edit' && syncStatus === 'pending') void syncNow()
+    if (prevRoute.current === 'edit' && route.name !== 'edit') void server.flush()
     prevRoute.current = route.name
-  }, [route.name, syncNow, syncStatus])
+  }, [route.name, server])
+
+  const onSignIn = useCallback(
+    async (passphrase: string) => {
+      await signIn(passphrase)
+      setBackend({ kind: 'server', editor: true, configured: true })
+      notify('Signed in. You can edit songs on this device.')
+    },
+    [setBackend, notify],
+  )
+  const onSignOut = useCallback(async () => {
+    await server.flush()
+    await signOut()
+    setBackend({ kind: 'server', editor: false, configured: true })
+  }, [server, setBackend])
 
   const createSong = () => {
     const s = newSong()
@@ -109,22 +145,17 @@ export default function App() {
             Pocket <i>Songbook</i>
           </a>
           <nav aria-label="Sections">
-            <a href="#/" aria-current={route.name === 'chords' || route.name === 'sync' ? undefined : 'page'}>
+            <a href="#/" aria-current={route.name === 'chords' || route.name === 'account' ? undefined : 'page'}>
               Songs
             </a>
             <a href="#/chords" aria-current={route.name === 'chords' ? 'page' : undefined}>
               Chords
             </a>
-            <a
-              href="#/sync"
-              className="synclink"
-              aria-current={route.name === 'sync' ? 'page' : undefined}
-              aria-label={`Sync: ${SYNC_LABEL[sync.status]}`}
-              title={SYNC_LABEL[sync.status]}
-            >
-              <span className={`syncdot ${sync.status}`} aria-hidden="true" />
-              <span className="synctext">Sync</span>
-            </a>
+            {backend.kind === 'server' && (
+              <a href="#/account" aria-current={route.name === 'account' ? 'page' : undefined}>
+                {backend.editor ? 'Account' : 'Sign in'}
+              </a>
+            )}
           </nav>
           <button
             type="button"
@@ -143,10 +174,15 @@ export default function App() {
           <p className="warn small">This browser is not keeping data between visits. Export your songs before you leave.</p>
         )}
         {book.error && <p className="warn small">Could not save: {book.error}</p>}
+        {!canEdit && (route.name === 'library' || route.name === 'chords') && (
+          <p className="small muted">
+            Read only. <a href="#/account">Sign in</a> to add or change songs.
+          </p>
+        )}
         {book.status === 'loading' ? (
           <p className="muted">Loading…</p>
-        ) : route.name === 'sync' ? (
-          <SyncSettings sync={sync} notify={notify} />
+        ) : route.name === 'account' ? (
+          <Account backend={backend} onSignIn={onSignIn} onSignOut={onSignOut} />
         ) : route.name === 'chords' ? (
           <ChordLibrary
             songs={book.songs}
@@ -160,8 +196,8 @@ export default function App() {
           <p>
             That song is not here. <a href="#/">Back to songs</a>
           </p>
-        ) : route.name === 'song' && song ? (
-          <SongView song={song} library={book.library} onPatch={book.patchSong} />
+        ) : (route.name === 'song' || !canEdit) && song ? (
+          <SongView song={song} library={book.library} onPatch={book.patchSong} canEdit={canEdit} />
         ) : route.name === 'edit' && song ? (
           <SongEditor
             key={song.id}
@@ -179,9 +215,9 @@ export default function App() {
           <Library
             songs={book.songs}
             onPatch={book.patchSong}
-            onImport={book.importFiles}
+            onImport={canEdit ? book.importFiles : undefined}
             exportZip={book.exportZip}
-            onNew={createSong}
+            onNew={canEdit ? createSong : undefined}
             notify={notify}
           />
         )}
