@@ -1,54 +1,24 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { allTags, filterSongs } from '../model/search.ts'
 import type { Song } from '../model/types.ts'
 import { FavoriteButton } from './controls.tsx'
-import { downloadBlob, today } from './download.ts'
 import { hrefFor } from './hooks.ts'
-import type { ImportSummary } from './useSongbook.ts'
-
-function summarize(r: ImportSummary): string {
-  const parts = [`${r.added} new`, `${r.updated} updated`]
-  if (r.unchanged) parts.push(`${r.unchanged} already up to date`)
-  if (r.chords) parts.push(`${r.chords} chord shape${r.chords === 1 ? '' : 's'}`)
-  let msg = `Imported ${parts.join(', ')}.`
-  if (r.errors.length) msg += ` Skipped ${r.errors.length}: ${r.errors.slice(0, 2).join('; ')}${r.errors.length > 2 ? '…' : ''}`
-  return msg
-}
 
 export function Library({
   songs,
   onPatch,
-  onImport,
-  exportZip,
   onNew,
-  notify,
 }: {
   songs: Song[]
   onPatch: (id: string, patch: Partial<Song>) => void
   /** Absent when this browser may not edit (signed out). */
-  onImport?: (files: File[]) => Promise<ImportSummary>
-  exportZip: () => Blob
-  /** Absent when this browser may not edit (signed out). */
   onNew?: () => void
-  notify: (msg: string) => void
 }) {
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState('')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
-  const fileInput = useRef<HTMLInputElement>(null)
   const tags = allTags(songs)
   const list = filterSongs(songs, { query, tag, favoritesOnly })
-
-  const onFiles = async (files: FileList | null) => {
-    if (!files?.length || !onImport) return
-    try {
-      notify(summarize(await onImport([...files])))
-    } catch (e) {
-      notify('Import failed: ' + (e instanceof Error ? e.message : String(e)))
-    } finally {
-      if (fileInput.current) fileInput.current.value = ''
-    }
-  }
 
   return (
     <>
@@ -109,37 +79,6 @@ export function Library({
       ) : (
         <p className="muted">{songs.length ? 'No songs match.' : 'No songs yet. Add your first one, or import song files.'}</p>
       )}
-
-      <section className="card library-files">
-        <h3>Song files</h3>
-        <p className="small muted">
-          Export a zip of <code>songs/*.json</code> and <code>chords.json</code> as a backup.
-          {onImport && ' Import song files, a zip or a prototype export; a newer copy of a song replaces an older one.'}
-        </p>
-        <div className="row">
-          <button
-            type="button"
-            className="btn"
-            disabled={!songs.length}
-            onClick={() => downloadBlob(`pocket-songbook-${today()}.zip`, exportZip())}
-          >
-            Export all (zip)
-          </button>
-          {onImport && (
-            <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
-              Import files…
-            </button>
-          )}
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,.zip,application/json,application/zip"
-            multiple
-            hidden
-            onChange={(e) => void onFiles(e.target.files)}
-          />
-        </div>
-      </section>
     </>
   )
 }

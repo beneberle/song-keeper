@@ -11,8 +11,9 @@ import { newSong } from '../model/songs.ts'
 import { SongView } from './SongView.tsx'
 import { PrintPage } from './printable.tsx'
 import { useSongbook, type FirstRun } from './useSongbook.ts'
-import { nextTheme, THEME_LABEL, useTheme } from './theme.ts'
+import { useTheme } from './theme.ts'
 import { Account } from './Account.tsx'
+import { Settings } from './Settings.tsx'
 import './app.css'
 
 const SEEDED_KEY = PREFIX + 'seeded'
@@ -79,6 +80,8 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
       ? 'Chords'
       : route.name === 'account'
         ? 'Account'
+        : route.name === 'settings'
+        ? 'Settings'
         : route.name === 'edit'
         ? `Edit ${song?.title || 'song'}`
         : route.name === 'song' || route.name === 'print'
@@ -157,7 +160,7 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
             Pocket <i>Songbook</i>
           </a>
           <nav aria-label="Sections">
-            <a href="#/" aria-current={route.name === 'chords' || route.name === 'account' ? undefined : 'page'}>
+            <a href="#/" aria-current={route.name === 'library' || route.name === 'song' || route.name === 'edit' ? 'page' : undefined}>
               Songs
             </a>
             <a href="#/chords" aria-current={route.name === 'chords' ? 'page' : undefined}>
@@ -179,15 +182,24 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
               </a>
             )}
           </nav>
-          <button
-            type="button"
-            className="themebtn"
-            title="Colour theme"
-            aria-label={`Colour theme: ${THEME_LABEL[theme]}. Switch to ${THEME_LABEL[nextTheme(theme)]}`}
-            onClick={() => setTheme(nextTheme(theme))}
+          <a
+            href="#/settings"
+            className="cogbtn"
+            title="Settings"
+            aria-label="Settings"
+            aria-current={route.name === 'settings' ? 'page' : undefined}
           >
-            {theme === 'dark' ? '☾' : theme === 'light' ? '☀' : '◐'}
-          </button>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.38.37.72.68.97.3.25.69.38 1.08.38H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </a>
         </div>
       </header>
       <main id="main" ref={mainRef} tabIndex={-1} aria-label={title}>
@@ -203,6 +215,15 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
         )}
         {book.status === 'loading' ? (
           <p className="muted">Loading…</p>
+        ) : route.name === 'settings' ? (
+          <Settings
+            songCount={book.songs.length}
+            theme={theme}
+            onTheme={setTheme}
+            onImport={canEdit ? book.importFiles : undefined}
+            exportZip={book.exportZip}
+            notify={notify}
+          />
         ) : route.name === 'account' ? (
           <Account backend={backend} onSignIn={onSignIn} onSignOut={onSignOut} />
         ) : route.name === 'chords' ? (
@@ -237,10 +258,7 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
           <Library
             songs={book.songs}
             onPatch={book.patchSong}
-            onImport={canEdit ? book.importFiles : undefined}
-            exportZip={book.exportZip}
             onNew={canEdit ? createSong : undefined}
-            notify={notify}
           />
         )}
         </BarresContext.Provider>

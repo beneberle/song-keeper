@@ -116,18 +116,22 @@ button {
 .skip:focus {
   top: 8px;
 }
-.themebtn {
-  min-width: 40px;
-  min-height: 40px;
+.cogbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--line);
   background: var(--panel);
   border-radius: 9px;
-  padding: 4px 10px;
-  font-weight: 600;
   color: var(--muted);
 }
-.themebtn:hover {
+.cogbtn:hover,
+.cogbtn[aria-current='page'] {
   border-color: var(--accent);
+  color: var(--ink);
 }
 code {
   font-family: var(--mono);
@@ -458,10 +462,6 @@ h1.page {
   font-size: 0.78rem;
   letter-spacing: 0.02em;
   padding: 1px 8px;
-}
-.library-files h3 {
-  font-size: 0.95rem;
-  letter-spacing: 0.015em;
 }
 
 /* song view */

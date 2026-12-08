@@ -7,6 +7,7 @@ export type Route =
   | { name: 'library' }
   | { name: 'chords' }
   | { name: 'account' }
+  | { name: 'settings' }
   | { name: 'song'; id: string }
   | { name: 'edit'; id: string }
   | { name: 'print'; id: string; view: PrintView }
@@ -46,6 +47,7 @@ function printQuery(view: PrintView): string {
 
 export function parseHash(hash: string): Route {
   if (hash === '#/chords') return { name: 'chords' }
+  if (hash === '#/settings') return { name: 'settings' }
   if (hash === '#/account' || hash === '#/sync') return { name: 'account' }
   const p = /^#\/song\/([^/?]+)\/print(?:\?(.*))?$/.exec(hash)
   if (p) return { name: 'print', id: decodeURIComponent(p[1]), view: parsePrintView(p[2] ?? '') }
@@ -59,6 +61,7 @@ export function hrefFor(r: Route): string {
   if (r.name === 'library') return '#/'
   if (r.name === 'chords') return '#/chords'
   if (r.name === 'account') return '#/account'
+  if (r.name === 'settings') return '#/settings'
   const base = `#/song/${encodeURIComponent(r.id)}`
   if (r.name === 'print') return base + '/print' + printQuery(r.view)
   return r.name === 'edit' ? base + '/edit' : base

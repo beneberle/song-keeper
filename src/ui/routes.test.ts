@@ -7,6 +7,7 @@ describe('routes', () => {
       { name: 'library' },
       { name: 'chords' },
       { name: 'account' },
+      { name: 'settings' },
       { name: 'song', id: 'a b' },
       { name: 'edit', id: 'x1' },
       { name: 'print', id: 'x1', view: {} },
