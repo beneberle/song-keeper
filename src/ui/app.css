@@ -946,11 +946,35 @@ table.tabgrid input {
 .voicings h3 {
   margin: 0;
 }
+/* Always two voicings per row, each the same width. */
 .vgrid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 10px 0;
+}
+.vgrid .chordcard {
+  position: relative;
+  min-width: 0;
+}
+.vgrid .acts .btn.sm {
+  min-height: 28px;
+  padding: 1px 8px;
+  font-size: 0.8rem;
+  border-radius: 7px;
+}
+/* Primary toggle, top right of each voicing: filled on the primary, hollow on the others. */
+.vgrid .vstar {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px;
+  font-size: 1.15rem;
+}
+.vgrid .vstar:disabled {
+  cursor: default;
 }
 .voicings .barres {
   display: flex;

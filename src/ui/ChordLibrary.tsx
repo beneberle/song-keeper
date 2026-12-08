@@ -421,6 +421,19 @@ function VoicingPanel({
       <div className="vgrid">
         {list.map((f, i) => (
           <div key={f.join()} className={'chordcard' + (i === 0 ? ' primary' : '')}>
+            {canEdit && (
+              <button
+                type="button"
+                className="star vstar"
+                aria-pressed={i === 0}
+                disabled={i === 0}
+                aria-label={i === 0 ? `Voicing 1 is the primary ${chordKey}` : `Make voicing ${i + 1} the primary ${chordKey}`}
+                title={i === 0 ? 'Primary voicing, used in songs' : 'Make primary'}
+                onClick={() => onPrimary(i)}
+              >
+                {i === 0 ? '★' : '☆'}
+              </button>
+            )}
             <ChordDiagram name={i === 0 ? 'Primary' : `#${i + 1}`} shape={f} />
             <div className="small muted mono">{formatFrets(f)}</div>
             {editing === i ? (
@@ -454,11 +467,6 @@ function VoicingPanel({
               </form>
             ) : canEdit ? (
               <div className="acts">
-                {i > 0 && (
-                  <button type="button" className="btn sm" aria-label={`Make voicing ${i + 1} the primary ${chordKey}`} onClick={() => onPrimary(i)}>
-                    Make primary
-                  </button>
-                )}
                 <button
                   type="button"
                   className="btn sm"
