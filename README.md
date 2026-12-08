@@ -59,3 +59,7 @@ npm run build       # type-check and build to dist/
 ```
 
 Unit tests sit next to the code as `src/**/*.test.ts`. Run `npm test` and `npm run build` before committing.
+
+### Deploys
+
+Every push to `main` deploys the app to GitHub Pages at https://beneberle.github.io/song-keeper/ through `.github/workflows/pages.yml`, which runs the tests, builds with `BASE_PATH=/song-keeper/` (read as Vite's `base` in `vite.config.ts`) and publishes `dist/`. You can also run it by hand from the Actions tab. The build is static: it holds only the code and the built-in sample song, never files from `data/` or a token. Songs reach each device through the Sync screen (`#/sync`). Routes are hash routes, so reloading any page works without server rewrites.
