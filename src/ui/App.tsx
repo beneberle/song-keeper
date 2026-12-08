@@ -152,8 +152,18 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
               Chords
             </a>
             {backend.kind === 'server' && (
-              <a href="#/account" aria-current={route.name === 'account' ? 'page' : undefined}>
-                {backend.editor ? 'Account' : 'Sign in'}
+              <a
+                href="#/account"
+                className="acctlink"
+                aria-current={route.name === 'account' ? 'page' : undefined}
+                aria-label={backend.editor ? 'Account' : 'Sign in'}
+                title={backend.editor ? 'Account' : 'Sign in'}
+              >
+                <svg className="accticon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <circle cx="8" cy="5" r="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                  <path d="M2.5 14.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+                <span className="accttext">{backend.editor ? 'Account' : 'Sign in'}</span>
               </a>
             )}
           </nav>

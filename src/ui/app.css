@@ -195,7 +195,17 @@ nav a[aria-current='page'] {
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--line);
 }
+nav a.acctlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
 @media (max-width: 440px) {
+  /* Only the icon fits beside Songs and Chords; the link keeps its accessible name. */
+  .accttext {
+    display: none;
+  }
   #top .in {
     gap: 4px;
     padding: 10px 12px;
