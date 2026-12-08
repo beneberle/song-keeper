@@ -568,6 +568,8 @@ h1.page {
 }
 .seg .tx {
   white-space: pre-wrap;
+  /* Keep the text row even when a chord ends the line, so the chord stays in the chord row. */
+  min-height: 1.25em;
 }
 
 /* editor */
