@@ -4,7 +4,7 @@ import { addSection, cleanYear, copySectionIn, deleteSection, moveSection, parse
 import { changeTime } from '../model/migrate.ts'
 import { originalOf, repeatSectionIn, repeatsOf, unlinkSection } from '../model/repeats.ts'
 import { SECTION_PRESETS } from '../model/songs.ts'
-import type { ChordLibrary, Instrument, Mode, Section, Song, TimeSig } from '../model/types.ts'
+import type { Instrument, Mode, Section, Song, TimeSig, Voicings } from '../model/types.ts'
 import { ROOTS } from '../theory/chords.ts'
 import { Segmented } from './controls.tsx'
 import { hrefFor, useContainerWidth } from './hooks.ts'
@@ -22,13 +22,13 @@ const CARD_CHROME = 30
 
 export function SongEditor({
   song,
-  library,
+  voicings,
   onEdit,
   onDelete,
   notify,
 }: {
   song: Song
-  library: ChordLibrary
+  voicings: Voicings
   onEdit: SongEdit
   onDelete: () => void
   notify: (msg: string) => void
@@ -137,7 +137,7 @@ export function SongEditor({
             sec={sec}
             original={originalOf(song, sec)}
             index={i}
-            library={library}
+            voicings={voicings}
             width={width}
             cursor={active?.sid === sec.id ? active.cursor : null}
             setCursor={(cursor) => setActive(cursor ? { sid: sec.id, cursor } : null)}

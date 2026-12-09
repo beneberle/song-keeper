@@ -4,7 +4,7 @@ import { songChords } from '../model/lyrics.ts'
 import { arrangement } from '../model/repeats.ts'
 import { sectionTab } from '../model/tab.ts'
 import { hasSongVoicing, setSongVoicing, songShape } from '../model/songVoicings.ts'
-import type { ChordLibrary, CustomChords, Instrument, Song, Voicings } from '../model/types.ts'
+import type { CustomChords, Instrument, Song, Voicings } from '../model/types.ts'
 import { addVoicing } from '../theory/library.ts'
 import { displaySteps, keyNames } from '../theory/keys.ts'
 import { LABELS, formatFrets } from '../theory/tuning.ts'
@@ -24,22 +24,21 @@ const INSTRUMENT_OPTIONS = [
 /** The song sheet: header, then Chords, Tablature and Lyrics, in that order. */
 export function SongSheet({
   song,
-  library,
+  voicings,
   tabOpen = true,
   onToggleTab,
-  voicings,
   onPatch,
   notify,
   custom,
   onSaveChords,
 }: {
   song: Song
-  library: ChordLibrary
+  /** Every library voicing, primary first. */
+  voicings: Voicings
   /** Whether tablature is shown. Without `onToggleTab` the heading is plain (as on the printable page). */
   tabOpen?: boolean
   onToggleTab?: () => void
-  /** Every library voicing. With `onPatch`, chord diagrams open a chooser for this song's voicing. */
-  voicings?: Voicings
+  /** Save a change to the song. With it, chord diagrams open a chooser for this song's voicing. */
   onPatch?: (patch: Partial<Song>) => void
   notify?: (msg: string) => void
   /** The custom chords and their save, for adding a song's own voicing to the library. */
@@ -53,9 +52,9 @@ export function SongSheet({
   const inst = song.instrument
   const steps = displaySteps(song.transpose, song.capo)
   const keys = keyNames(song.key, song.mode, song.transpose, song.capo)
-  // The song's own voicing choices, by chord name, replace the library's primaries in diagrams and generated tab.
-  const lookup = (key: string, name: string = key) => songShape(song, library, inst, key, name)
-  const choosing = !!(voicings && onPatch)
+  // The song's own voicing choices, by chord name, replace the defaults in diagrams and generated tab.
+  const lookup = (key: string, name: string = key) => songShape(song, voicings, inst, key, name)
+  const choosing = !!onPatch
 
   const chords = songChords(song, steps)
   // Each section in order with repeats resolved. Content plays in full the first time; later times are marked as repeats.
@@ -138,12 +137,12 @@ export function SongSheet({
               inst={inst}
               name={c.name}
               chordKey={key}
-              list={voicings![inst][key] ?? []}
+              list={voicings[inst][key] ?? []}
               current={lookup(key, c.name)}
               custom={hasSongVoicing(song, inst, c.name)}
               notify={notify ?? (() => {})}
               onClose={close}
-              onChoose={(shape) => onPatch!({ voicings: setSongVoicing(song, library, inst, key, c.name, shape) })}
+              onChoose={(shape) => onPatch!({ voicings: setSongVoicing(song, voicings, inst, key, c.name, shape) })}
               onAddToLibrary={
                 custom && onSaveChords
                   ? (shape) => {
@@ -215,7 +214,6 @@ export function SongSheet({
 
 export function SongView({
   song,
-  library,
   voicings,
   custom,
   onSaveChords,
@@ -224,7 +222,6 @@ export function SongView({
   canEdit = true,
 }: {
   song: Song
-  library: ChordLibrary
   voicings: Voicings
   custom: CustomChords
   onSaveChords: (custom: CustomChords) => void
@@ -308,10 +305,9 @@ export function SongView({
 
       <SongSheet
         song={song}
-        library={library}
+        voicings={voicings}
         tabOpen={tabOpen}
         onToggleTab={toggleTab}
-        voicings={canEdit ? voicings : undefined}
         onPatch={canEdit ? set : undefined}
         notify={notify}
         custom={canEdit ? custom : undefined}

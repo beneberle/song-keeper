@@ -12,7 +12,7 @@ import {
   setTabCell,
 } from '../model/edit.ts'
 import { initialHandTab } from '../model/tab.ts'
-import type { ChordLibrary, Pattern, Section, Song } from '../model/types.ts'
+import type { Pattern, Section, Song, Voicings } from '../model/types.ts'
 import { QUALITIES, ROOTS, parseChord } from '../theory/chords.ts'
 import { diatonic } from '../theory/keys.ts'
 import { LABELS, stringCount } from '../theory/tuning.ts'
@@ -39,7 +39,7 @@ export function SectionEditor({
   sec,
   original,
   index,
-  library,
+  voicings,
   width,
   cursor,
   setCursor,
@@ -51,7 +51,7 @@ export function SectionEditor({
   /** The section whose content this one plays: itself, or the original of a repeat. */
   original: Section
   index: number
-  library: ChordLibrary
+  voicings: Voicings
   width: number
   cursor: Cursor | null
   setCursor: (c: Cursor | null) => void
@@ -144,7 +144,7 @@ export function SectionEditor({
 
       <LyricsField sec={sec} song={song} onChange={(lyrics) => edit((s) => ({ ...s, lyrics }))} />
 
-      {song.tablature && <TabField song={song} sec={sec} library={library} edit={edit} />}
+      {song.tablature && <TabField song={song} sec={sec} voicings={voicings} edit={edit} />}
     </section>
   )
 }
@@ -325,12 +325,12 @@ function LyricsField({ sec, song, onChange }: { sec: Section; song: Song; onChan
 function TabField({
   song,
   sec,
-  library,
+  voicings,
   edit,
 }: {
   song: Song
   sec: Section
-  library: ChordLibrary
+  voicings: Voicings
   edit: (fn: (sec: Section) => Section) => void
 }) {
   const inst = song.instrument
@@ -365,7 +365,7 @@ function TabField({
             type="button"
             className="btn sm"
             onClick={() =>
-              edit((s) => setHandTab(s, inst, initialHandTab(s, song.time, inst, (k, name) => songShape(song, library, inst, k, name))))
+              edit((s) => setHandTab(s, inst, initialHandTab(s, song.time, inst, (k, name) => songShape(song, voicings, inst, k, name))))
             }
           >
             Hand-edit {inst} tab

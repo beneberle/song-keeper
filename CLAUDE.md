@@ -83,6 +83,7 @@ Chord names are stored as authored. Transpose and capo are applied only when dis
 ### Chords
 - `ROOTS = C C# D Eb E F F# G Ab A Bb B`. Parse accepts sharps and flats, a quality (`''`, `m`, `7`, `dim`, aliases `min - maj M o °`) and an optional `/bass`. Unknown qualities (Am7 and so on) are kept as typed and transpose by root only, so they get a diagram only if the user added one to the chord library under that name.
 - Display name = transposed root plus canonical suffix. The diagram key is the same without the bass.
+- A slash chord (F/C) without a song choice uses the first library voicing of its plain chord whose lowest note is the bass; else, on guitar, one adapted from those voicings (a bass note added on a lower muted string within reach, or low strings muted down to at least four, in that order, `theory/slash.ts`); else the primary.
 - Shapes are fret arrays, lowest string first, `-1` for muted. Guitar is EADGBE and ukulele is GCEA (re-entrant).
 - Shown chords use `steps = transpose - capo`. The song header shows the sounding key (key + transpose) and, when capo > 0, the shape key (key + transpose - capo).
 

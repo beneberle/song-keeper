@@ -134,7 +134,7 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
     return (
       <PrintPage
         song={song && { ...song, ...route.view }}
-        library={book.library}
+        voicings={book.voicings}
         barres={book.custom.barres}
         loading={book.status === 'loading'}
       />
@@ -243,7 +243,6 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
         ) : (route.name === 'song' || !canEdit) && song ? (
           <SongView
             song={song}
-            library={book.library}
             voicings={book.voicings}
             custom={book.custom}
             onSaveChords={book.saveChords}
@@ -255,7 +254,7 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
           <SongEditor
             key={song.id}
             song={song}
-            library={book.library}
+            voicings={book.voicings}
             onEdit={(fn) => book.editSong(song.id, fn)}
             onDelete={() => {
               book.deleteSong(song.id)

@@ -7,7 +7,8 @@ const same = (a: readonly number[] | null, b: readonly number[]) => !!a && a.len
 
 /**
  * Choose which voicing one chord uses in this song: one of the library's voicings, or a shape
- * typed in. The library's primary is the default; choosing it clears the song's own choice.
+ * typed in. The default is the library's primary, or for a slash chord the first voicing with that
+ * bass; choosing it clears the song's own choice.
  */
 export function SongVoicingPicker({
   inst,
@@ -32,7 +33,7 @@ export function SongVoicingPicker({
   current: Shape | null
   /** True when the song has its own choice for this chord. */
   custom: boolean
-  /** A shape, or null for the library's primary. */
+  /** A shape, or null for the default. */
   onChoose: (shape: Shape | null) => void
   /** Add a shape to the library as another voicing of `chordKey`, for every song to use. */
   onAddToLibrary?: (shape: Shape) => void
@@ -62,7 +63,7 @@ export function SongVoicingPicker({
         <div className="spacer" />
         {custom && (
           <button type="button" className="btn sm" onClick={() => onChoose(null)}>
-            Use primary
+            {name === chordKey ? 'Use primary' : 'Use default'}
           </button>
         )}
         <button type="button" className="btn sm" onClick={onClose}>

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { expandRepeats } from '../model/repeats.ts'
-import type { BarreOverrides, ChordLibrary, Song } from '../model/types.ts'
+import type { BarreOverrides, Song, Voicings } from '../model/types.ts'
 import { BarresContext } from './barreContext.ts'
 import appCss from './app.css?raw'
 import { SongSheet } from './SongView.tsx'
@@ -22,7 +22,7 @@ const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 /** A standalone HTML page of the song sheet, with its styles inlined, to save and print. */
-export function printableHTML(song: Song, library: ChordLibrary, barres: BarreOverrides = {}): string {
+export function printableHTML(song: Song, voicings: Voicings, barres: BarreOverrides = {}): string {
   const host = document.createElement('div')
   host.style.cssText = `position:absolute;left:-10000px;top:0;width:${PAGE_WIDTH}px;visibility:hidden`
   document.body.appendChild(host)
@@ -31,7 +31,7 @@ export function printableHTML(song: Song, library: ChordLibrary, barres: BarreOv
     flushSync(() =>
       root.render(
         <BarresContext.Provider value={barres}>
-          <SongSheet song={expandRepeats(song)} library={library} />
+          <SongSheet song={expandRepeats(song)} voicings={voicings} />
         </BarresContext.Provider>,
       ),
     )
@@ -76,12 +76,12 @@ function showDocument(html: string): void {
  */
 export function PrintPage({
   song,
-  library,
+  voicings,
   barres,
   loading,
 }: {
   song: Song | undefined
-  library: ChordLibrary
+  voicings: Voicings
   barres: BarreOverrides
   loading: boolean
 }) {
@@ -91,10 +91,10 @@ export function PrintPage({
     // printableHTML renders through flushSync, which cannot run while React is committing, so wait a tick.
     const timer = setTimeout(() => {
       shown.current = true
-      showDocument(printableHTML(song, library, barres))
+      showDocument(printableHTML(song, voicings, barres))
     })
     return () => clearTimeout(timer)
-  }, [song, library, barres, loading])
+  }, [song, voicings, barres, loading])
   if (loading || song) return <p className="muted">Loading…</p>
   return (
     <p>

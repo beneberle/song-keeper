@@ -14,6 +14,23 @@ export const TUNING: Record<Instrument, readonly number[]> = {
   ukulele: [7, 0, 4, 9],
 }
 
+/** Open-string pitches as MIDI notes, lowest string first. The ukulele G string is high (G4). */
+export const OPEN_PITCH: Record<Instrument, readonly number[]> = {
+  guitar: [40, 45, 50, 55, 59, 64],
+  ukulele: [67, 60, 64, 69],
+}
+
+/** Pitch class of the lowest note a shape sounds, or null if every string is muted. */
+export function bassOf(inst: Instrument, shape: Shape): number | null {
+  let low: number | null = null
+  shape.forEach((f, i) => {
+    if (f < 0) return
+    const p = OPEN_PITCH[inst][i] + f
+    if (low === null || p < low) low = p
+  })
+  return low === null ? null : low % 12
+}
+
 /** String labels for tablature, top line (highest string) first. */
 export const LABELS: Record<Instrument, readonly string[]> = {
   guitar: ['e', 'B', 'G', 'D', 'A', 'E'],
