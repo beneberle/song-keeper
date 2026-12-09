@@ -365,7 +365,7 @@ function TabField({
             type="button"
             className="btn sm"
             onClick={() =>
-              edit((s) => setHandTab(s, inst, initialHandTab(s, song.time, inst, (k) => songShape(song, library, inst, k))))
+              edit((s) => setHandTab(s, inst, initialHandTab(s, song.time, inst, (k, name) => songShape(song, library, inst, k, name))))
             }
           >
             Hand-edit {inst} tab

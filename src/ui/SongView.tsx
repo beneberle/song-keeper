@@ -3,7 +3,7 @@ import { barsText, sectionChords } from '../model/bars.ts'
 import { songChords } from '../model/lyrics.ts'
 import { arrangement } from '../model/repeats.ts'
 import { sectionTab } from '../model/tab.ts'
-import { hasSongVoicing, setSongVoicing, songLibrary } from '../model/songVoicings.ts'
+import { hasSongVoicing, setSongVoicing, songShape } from '../model/songVoicings.ts'
 import type { ChordLibrary, Instrument, Song, Voicings } from '../model/types.ts'
 import { displaySteps, keyNames } from '../theory/keys.ts'
 import { LABELS } from '../theory/tuning.ts'
@@ -47,9 +47,8 @@ export function SongSheet({
   const inst = song.instrument
   const steps = displaySteps(song.transpose, song.capo)
   const keys = keyNames(song.key, song.mode, song.transpose, song.capo)
-  // The song's own voicing choices replace the library's primaries in diagrams and generated tab.
-  const lib = songLibrary(song, library)
-  const lookup = (key: string) => lib[inst][key] ?? null
+  // The song's own voicing choices, by chord name, replace the library's primaries in diagrams and generated tab.
+  const lookup = (key: string, name: string = key) => songShape(song, library, inst, key, name)
   const choosing = !!(voicings && onPatch)
 
   const chords = songChords(song, steps)
@@ -99,17 +98,17 @@ export function SongSheet({
               <button
                 key={c.name}
                 type="button"
-                className={'dgbtn' + (hasSongVoicing(song, inst, c.key) ? ' own' : '')}
+                className={'dgbtn' + (hasSongVoicing(song, inst, c.name) ? ' own' : '')}
                 aria-expanded={picking === c.name}
                 aria-label={`${c.name}: choose its voicing in this song`}
                 title="Choose the voicing for this song"
                 data-pick={c.name}
                 onClick={() => setPicking(picking === c.name ? null : c.name)}
               >
-                <ChordDiagram name={c.name} shape={lookup(c.key)} />
+                <ChordDiagram name={c.name} shape={lookup(c.key, c.name)} />
               </button>
             ) : (
-              <ChordDiagram key={c.name} name={c.name} shape={c.key ? lookup(c.key) : null} />
+              <ChordDiagram key={c.name} name={c.name} shape={c.key ? lookup(c.key, c.name) : null} />
             ),
           )
         ) : (
@@ -129,16 +128,16 @@ export function SongSheet({
           }
           return (
             <SongVoicingPicker
-              key={inst + key}
+              key={inst + c.name}
               inst={inst}
               name={c.name}
               chordKey={key}
               list={voicings![inst][key] ?? []}
-              current={lookup(key)}
-              custom={hasSongVoicing(song, inst, key)}
+              current={lookup(key, c.name)}
+              custom={hasSongVoicing(song, inst, c.name)}
               notify={notify ?? (() => {})}
               onClose={close}
-              onChoose={(shape) => onPatch!({ voicings: setSongVoicing(song, library, inst, key, shape) })}
+              onChoose={(shape) => onPatch!({ voicings: setSongVoicing(song, library, inst, key, c.name, shape) })}
             />
           )
         })()}

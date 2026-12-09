@@ -4,7 +4,8 @@ import { slotsOf, stepOf, trimBars, unitOf } from './bars.ts'
 import type { Bar, Pattern, Section, TimeSig } from './types.ts'
 
 /** Looks up a shape by chord-library key, or null when the library has none. */
-export type ShapeLookup = (key: string) => Shape | null
+/** A chord's shape by library key (no bass) and its name as shown (with any bass). */
+export type ShapeLookup = (key: string, name: string) => Shape | null
 
 /**
  * Indices of the strings (lowest first) played at position `k` after a chord starts.
@@ -52,7 +53,7 @@ export function barTab(
     const c = i % u === 0 ? bar.cells[i] : ''
     if (c) {
       const d = chordDisplay(c, steps)
-      const shape = d.key ? lookup(d.key) : null
+      const shape = d.key ? lookup(d.key, d.name) : null
       names[i] = d.name
       cur = { shape, start: i }
       if (!shape) missing.push(d.name)

@@ -3,8 +3,9 @@ import { INSTRUMENTS, stringCount, type Instrument, type Shape } from '../theory
 import type { ChordLibrary, Song, SongVoicings } from './types.ts'
 
 /**
- * A song's own voicing choices: per instrument, a shape for a chord-library key as shown
- * (after transpose and capo). Chords without a choice use the library's primary voicing.
+ * A song's own voicing choices: per instrument, a shape for a chord name as shown (after transpose
+ * and capo). A slash chord has its own entry (`F/C`), separate from its plain chord (`F`).
+ * Chords without a choice use the library's primary voicing for their key (the name without the bass).
  */
 
 const sameShape = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x, i) => x === b[i])
@@ -31,36 +32,31 @@ export function cleanSongVoicings(raw: unknown): SongVoicings | undefined {
   return noSongVoicings(out) ? undefined : out
 }
 
-/** The shape the song uses for a chord: its own choice, else the library's primary voicing. */
-export const songShape = (song: Song, library: ChordLibrary, inst: Instrument, key: string): Shape | null =>
-  song.voicings?.[inst][key] ?? library[inst][key] ?? null
+/**
+ * The shape the song uses for a chord: its own choice for that name, else the library's primary for
+ * the key. A slash chord does not take the song's choice for its plain chord.
+ */
+export const songShape = (song: Song, library: ChordLibrary, inst: Instrument, key: string, name: string = key): Shape | null =>
+  song.voicings?.[inst][name] ?? library[inst][key] ?? null
 
-/** True when the song has its own choice for this chord. */
-export const hasSongVoicing = (song: Song, inst: Instrument, key: string): boolean => !!song.voicings?.[inst][key]
-
-/** The library with the song's choices in place of the primaries, for diagrams and generated tab. */
-export function songLibrary(song: Song, library: ChordLibrary): ChordLibrary {
-  if (noSongVoicings(song.voicings)) return library
-  return {
-    guitar: { ...library.guitar, ...song.voicings!.guitar },
-    ukulele: { ...library.ukulele, ...song.voicings!.ukulele },
-  }
-}
+/** True when the song has its own choice for this chord name. */
+export const hasSongVoicing = (song: Song, inst: Instrument, name: string): boolean => !!song.voicings?.[inst][name]
 
 /**
- * The song's voicings with the choice for one chord set, or cleared when `shape` is null
- * or equals the library's primary (so the song follows later changes to the primary).
+ * The song's voicings with the choice for one chord name set, or cleared when `shape` is null or
+ * equals the library's primary for the key (so the song follows later changes to the primary).
  */
 export function setSongVoicing(
   song: Song,
   library: ChordLibrary,
   inst: Instrument,
   key: string,
+  name: string,
   shape: Shape | null,
 ): SongVoicings | undefined {
   const next: SongVoicings = { guitar: { ...song.voicings?.guitar }, ukulele: { ...song.voicings?.ukulele } }
   const primary = library[inst][key]
-  if (!shape || (primary && sameShape(primary, shape))) delete next[inst][key]
-  else next[inst][key] = shape.slice()
+  if (!shape || (primary && sameShape(primary, shape))) delete next[inst][name]
+  else next[inst][name] = shape.slice()
   return cleanSongVoicings(next)
 }

@@ -38,8 +38,9 @@ export interface Song {
   /** Show tablature: the tab fields in the editor and the Tablature part of the song view. */
   tablature: boolean
   /**
-   * This song's voicing choices per instrument, keyed by chord-library key as shown (after transpose
-   * and capo). Chords left out use the library's primary voicing. Absent when there are none.
+   * This song's voicing choices per instrument, keyed by chord name as shown (after transpose and capo),
+   * slash chords by their full name (`F/C`). Chords left out use the library's primary voicing for the
+   * name without the bass. Absent when there are none.
    */
   voicings?: SongVoicings
   tags: string[]

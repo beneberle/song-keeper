@@ -76,7 +76,7 @@ export function SongVoicingPicker({
                 type="button"
                 className={'chordcard vpick' + (on ? ' primary' : '')}
                 aria-pressed={on}
-                aria-label={`Use ${label === 'Custom' ? 'the custom' : label === 'Primary' ? 'the primary' : `voicing ${label.slice(1)} of`} ${chordKey}: ${formatFrets(shape)}`}
+                aria-label={`Use ${label === 'Custom' ? 'the custom' : label === 'Primary' ? 'the primary' : `voicing ${label.slice(1)} of`} ${name}: ${formatFrets(shape)}`}
                 onClick={() => onChoose(shape)}
               >
                 <ChordDiagram name={label} shape={shape} />
@@ -100,7 +100,7 @@ export function SongVoicingPicker({
         <input
           type="text"
           value={text}
-          aria-label={`Custom ${chordKey} voicing for this song, low string first`}
+          aria-label={`Custom ${name} voicing for this song, low string first`}
           onChange={(e) => setText(e.target.value)}
         />
         <button type="submit" className="btn sm">

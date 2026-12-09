@@ -84,6 +84,13 @@ describe('barTab', () => {
     expect(barTab(bar, '4/4', 'strum', 0, 'guitar', lookup('guitar')).names).toEqual(['G', '', '', '', '', '', '', ''])
   })
 
+  it('looks a slash chord up by its key and its full name, transposed', () => {
+    const asked: string[] = []
+    const b = barTab(whole('F/C'), '4/4', 'strum', 2, 'guitar', (key, name) => (asked.push(`${key} ${name}`), [-1, 3, 3, 2, 1, 1]))
+    expect(asked).toEqual(['G G/D'])
+    expect(b.names?.[0]).toBe('G/D')
+  })
+
   it('reports chords without a shape and leaves their columns empty', () => {
     const b = barTab(whole('Am7b9'), '4/4', 'strum', 0, 'guitar', lookup('guitar'))
     expect(b.missing).toEqual(['Am7b9'])
