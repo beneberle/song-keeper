@@ -17,6 +17,7 @@ export function SongVoicingPicker({
   current,
   custom,
   onChoose,
+  onAddToLibrary,
   onClose,
   notify,
 }: {
@@ -33,6 +34,8 @@ export function SongVoicingPicker({
   custom: boolean
   /** A shape, or null for the library's primary. */
   onChoose: (shape: Shape | null) => void
+  /** Add a shape to the library as another voicing of `chordKey`, for every song to use. */
+  onAddToLibrary?: (shape: Shape) => void
   onClose: () => void
   notify: (msg: string) => void
 }) {
@@ -66,7 +69,7 @@ export function SongVoicingPicker({
           Close
         </button>
       </div>
-      {options.length > 0 ? (
+      {options.length > 0 && (
         <div className="vgrid">
           {options.map(({ shape, label }) => {
             const on = same(current, shape)
@@ -85,7 +88,18 @@ export function SongVoicingPicker({
             )
           })}
         </div>
-      ) : (
+      )}
+      {own && onAddToLibrary && (
+        <div className="row">
+          <button type="button" className="btn sm" onClick={() => onAddToLibrary(own)}>
+            Add to library
+          </button>
+          <span className="small muted">
+            Adds {formatFrets(own)} to the {chordKey} voicings, so every song can choose it.
+          </span>
+        </div>
+      )}
+      {!options.length && (
         <p className="small muted">The chord library has no {inst} voicing for {chordKey}. Enter one for this song below.</p>
       )}
       <form

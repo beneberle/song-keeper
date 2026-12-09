@@ -245,6 +245,8 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
             song={song}
             library={book.library}
             voicings={book.voicings}
+            custom={book.custom}
+            onSaveChords={book.saveChords}
             onPatch={book.patchSong}
             notify={notify}
             canEdit={canEdit}

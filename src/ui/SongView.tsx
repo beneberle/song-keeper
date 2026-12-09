@@ -4,9 +4,10 @@ import { songChords } from '../model/lyrics.ts'
 import { arrangement } from '../model/repeats.ts'
 import { sectionTab } from '../model/tab.ts'
 import { hasSongVoicing, setSongVoicing, songShape } from '../model/songVoicings.ts'
-import type { ChordLibrary, Instrument, Song, Voicings } from '../model/types.ts'
+import type { ChordLibrary, CustomChords, Instrument, Song, Voicings } from '../model/types.ts'
+import { addVoicing } from '../theory/library.ts'
 import { displaySteps, keyNames } from '../theory/keys.ts'
-import { LABELS } from '../theory/tuning.ts'
+import { LABELS, formatFrets } from '../theory/tuning.ts'
 import { ChordDiagram } from './ChordDiagram.tsx'
 import { FavoriteButton, Segmented, Stepper } from './controls.tsx'
 import { signed } from './format.ts'
@@ -29,6 +30,8 @@ export function SongSheet({
   voicings,
   onPatch,
   notify,
+  custom,
+  onSaveChords,
 }: {
   song: Song
   library: ChordLibrary
@@ -39,6 +42,9 @@ export function SongSheet({
   voicings?: Voicings
   onPatch?: (patch: Partial<Song>) => void
   notify?: (msg: string) => void
+  /** The custom chords and their save, for adding a song's own voicing to the library. */
+  custom?: CustomChords
+  onSaveChords?: (custom: CustomChords) => void
 }) {
   const [picking, setPicking] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -138,6 +144,14 @@ export function SongSheet({
               notify={notify ?? (() => {})}
               onClose={close}
               onChoose={(shape) => onPatch!({ voicings: setSongVoicing(song, library, inst, key, c.name, shape) })}
+              onAddToLibrary={
+                custom && onSaveChords
+                  ? (shape) => {
+                      onSaveChords({ ...custom, voicings: addVoicing(custom.voicings, inst, key, shape) })
+                      notify?.(`Added ${formatFrets(shape)} to the ${key} voicings in the library.`)
+                    }
+                  : undefined
+              }
             />
           )
         })()}
@@ -203,6 +217,8 @@ export function SongView({
   song,
   library,
   voicings,
+  custom,
+  onSaveChords,
   onPatch,
   notify,
   canEdit = true,
@@ -210,6 +226,8 @@ export function SongView({
   song: Song
   library: ChordLibrary
   voicings: Voicings
+  custom: CustomChords
+  onSaveChords: (custom: CustomChords) => void
   onPatch: (id: string, patch: Partial<Song>) => void
   notify: (msg: string) => void
   canEdit?: boolean
@@ -296,6 +314,8 @@ export function SongView({
         voicings={canEdit ? voicings : undefined}
         onPatch={canEdit ? set : undefined}
         notify={notify}
+        custom={canEdit ? custom : undefined}
+        onSaveChords={canEdit ? onSaveChords : undefined}
       />
     </>
   )
