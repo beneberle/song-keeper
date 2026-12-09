@@ -7,12 +7,9 @@ import { hasSongVoicing, setSongVoicing, songLibrary } from '../model/songVoicin
 import type { ChordLibrary, Instrument, Song, Voicings } from '../model/types.ts'
 import { displaySteps, keyNames } from '../theory/keys.ts'
 import { LABELS } from '../theory/tuning.ts'
-import { exportSong } from '../storage/files.ts'
-import { fileStem, toChordPro } from '../model/chordpro.ts'
 import { ChordDiagram } from './ChordDiagram.tsx'
 import { FavoriteButton, Segmented, Stepper } from './controls.tsx'
 import { signed } from './format.ts'
-import { downloadBlob } from './download.ts'
 import { hrefFor, useCharWidth, useContainerWidth, useTabOpen } from './hooks.ts'
 import { Lyrics } from './Lyrics.tsx'
 import { SongVoicingPicker } from './SongVoicingPicker.tsx'
@@ -278,18 +275,6 @@ export function SongView({
           {song.capo ? `, shapes in ${keys.shape}` : ''}.
         </span>
         <span className="spacer" />
-        {canEdit && (
-          <button
-            type="button"
-            className="btn sm"
-            onClick={() => {
-              const f = exportSong(song)
-              downloadBlob(f.name, new Blob([f.text], { type: 'application/json' }))
-            }}
-          >
-            Song file
-          </button>
-        )}
         <a
           className="btn sm"
           target="_blank"
@@ -302,15 +287,6 @@ export function SongView({
         >
           Print
         </a>
-        {canEdit && (
-          <button
-            type="button"
-            className="btn sm"
-            onClick={() => downloadBlob(fileStem(song.title) + '.cho', new Blob([toChordPro(song)], { type: 'text/plain' }))}
-          >
-            ChordPro
-          </button>
-        )}
       </div>
 
       <SongSheet
