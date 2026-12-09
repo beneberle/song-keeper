@@ -241,7 +241,14 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
             That song is not here. <a href="#/">Back to songs</a>
           </p>
         ) : (route.name === 'song' || !canEdit) && song ? (
-          <SongView song={song} library={book.library} onPatch={book.patchSong} canEdit={canEdit} />
+          <SongView
+            song={song}
+            library={book.library}
+            voicings={book.voicings}
+            onPatch={book.patchSong}
+            notify={notify}
+            canEdit={canEdit}
+          />
         ) : route.name === 'edit' && song ? (
           <SongEditor
             key={song.id}

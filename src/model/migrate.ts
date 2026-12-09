@@ -1,6 +1,7 @@
 import { PITCH_CLASS } from '../theory/chords.ts'
 import { barsFrom, fitBar, isTimeSig, newBar, slotsOf } from './bars.ts'
 import { normalizeRepeats } from './repeats.ts'
+import { cleanSongVoicings } from './songVoicings.ts'
 import { SCHEMA, type Bar, type Cols, type Division, type Section, type Song, type TimeSig } from './types.ts'
 
 type Raw = Record<string, unknown>
@@ -60,7 +61,8 @@ export function migrateSong(raw: unknown): Song {
     time,
   )
   const key = str(raw.key)
-  return {
+  const voicings = cleanSongVoicings(raw.voicings)
+  const song: Song = {
     schema: SCHEMA,
     id: raw.id,
     title: str(raw.title, 'Untitled song'),
@@ -80,6 +82,8 @@ export function migrateSong(raw: unknown): Song {
     sections: sections.length ? sections : [migrateSection({ id: 's1', name: 'Verse' }, time, 0)],
     updated: int(raw.updated, 0, Number.MAX_SAFE_INTEGER, 0),
   }
+  if (voicings) song.voicings = voicings
+  return song
 }
 
 /** Change a song's time signature: pad cells (never truncate) and fall back to eighth for divisions the new time lacks. */

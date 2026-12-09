@@ -1,9 +1,10 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { barsText, sectionChords } from '../model/bars.ts'
 import { songChords } from '../model/lyrics.ts'
 import { arrangement } from '../model/repeats.ts'
 import { sectionTab } from '../model/tab.ts'
-import type { ChordLibrary, Instrument, Song } from '../model/types.ts'
+import { hasSongVoicing, setSongVoicing, songLibrary } from '../model/songVoicings.ts'
+import type { ChordLibrary, Instrument, Song, Voicings } from '../model/types.ts'
 import { displaySteps, keyNames } from '../theory/keys.ts'
 import { LABELS } from '../theory/tuning.ts'
 import { exportSong } from '../storage/files.ts'
@@ -14,6 +15,7 @@ import { signed } from './format.ts'
 import { downloadBlob } from './download.ts'
 import { hrefFor, useCharWidth, useContainerWidth, useTabOpen } from './hooks.ts'
 import { Lyrics } from './Lyrics.tsx'
+import { SongVoicingPicker } from './SongVoicingPicker.tsx'
 import { TabRows } from './TabBlock.tsx'
 
 const INSTRUMENT_OPTIONS = [
@@ -27,20 +29,31 @@ export function SongSheet({
   library,
   tabOpen = true,
   onToggleTab,
+  voicings,
+  onPatch,
+  notify,
 }: {
   song: Song
   library: ChordLibrary
   /** Whether tablature is shown. Without `onToggleTab` the heading is plain (as on the printable page). */
   tabOpen?: boolean
   onToggleTab?: () => void
+  /** Every library voicing. With `onPatch`, chord diagrams open a chooser for this song's voicing. */
+  voicings?: Voicings
+  onPatch?: (patch: Partial<Song>) => void
+  notify?: (msg: string) => void
 }) {
+  const [picking, setPicking] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   const width = useContainerWidth(ref)
   const charWidth = useCharWidth()
   const inst = song.instrument
   const steps = displaySteps(song.transpose, song.capo)
   const keys = keyNames(song.key, song.mode, song.transpose, song.capo)
-  const lookup = (key: string) => library[inst][key] ?? null
+  // The song's own voicing choices replace the library's primaries in diagrams and generated tab.
+  const lib = songLibrary(song, library)
+  const lookup = (key: string) => lib[inst][key] ?? null
+  const choosing = !!(voicings && onPatch)
 
   const chords = songChords(song, steps)
   // Each section in order with repeats resolved. Content plays in full the first time; later times are marked as repeats.
@@ -84,11 +97,54 @@ export function SongSheet({
       <h3 className="part">Chords</h3>
       <div className="chordstrip">
         {chords.length ? (
-          chords.map((c) => <ChordDiagram key={c.name} name={c.name} shape={c.key ? lookup(c.key) : null} />)
+          chords.map((c) =>
+            choosing && c.key ? (
+              <button
+                key={c.name}
+                type="button"
+                className={'dgbtn' + (hasSongVoicing(song, inst, c.key) ? ' own' : '')}
+                aria-expanded={picking === c.name}
+                aria-label={`${c.name}: choose its voicing in this song`}
+                title="Choose the voicing for this song"
+                data-pick={c.name}
+                onClick={() => setPicking(picking === c.name ? null : c.name)}
+              >
+                <ChordDiagram name={c.name} shape={lookup(c.key)} />
+              </button>
+            ) : (
+              <ChordDiagram key={c.name} name={c.name} shape={c.key ? lookup(c.key) : null} />
+            ),
+          )
         ) : (
           <span className="muted">No chords yet.</span>
         )}
       </div>
+      {choosing &&
+        (() => {
+          const c = chords.find((x) => x.name === picking && x.key)
+          if (!c || !c.key) return null
+          const key = c.key
+          const close = () => {
+            setPicking(null)
+            requestAnimationFrame(() =>
+              [...document.querySelectorAll<HTMLButtonElement>('[data-pick]')].find((b) => b.dataset.pick === c.name)?.focus(),
+            )
+          }
+          return (
+            <SongVoicingPicker
+              key={inst + key}
+              inst={inst}
+              name={c.name}
+              chordKey={key}
+              list={voicings![inst][key] ?? []}
+              current={lookup(key)}
+              custom={hasSongVoicing(song, inst, key)}
+              notify={notify ?? (() => {})}
+              onClose={close}
+              onChoose={(shape) => onPatch!({ voicings: setSongVoicing(song, library, inst, key, shape) })}
+            />
+          )
+        })()}
 
       {tabs.length > 0 && (
         <>
@@ -150,12 +206,16 @@ export function SongSheet({
 export function SongView({
   song,
   library,
+  voicings,
   onPatch,
+  notify,
   canEdit = true,
 }: {
   song: Song
   library: ChordLibrary
+  voicings: Voicings
   onPatch: (id: string, patch: Partial<Song>) => void
+  notify: (msg: string) => void
   canEdit?: boolean
 }) {
   const keys = keyNames(song.key, song.mode, song.transpose, song.capo)
@@ -253,7 +313,15 @@ export function SongView({
         )}
       </div>
 
-      <SongSheet song={song} library={library} tabOpen={tabOpen} onToggleTab={toggleTab} />
+      <SongSheet
+        song={song}
+        library={library}
+        tabOpen={tabOpen}
+        onToggleTab={toggleTab}
+        voicings={canEdit ? voicings : undefined}
+        onPatch={canEdit ? set : undefined}
+        notify={notify}
+      />
     </>
   )
 }

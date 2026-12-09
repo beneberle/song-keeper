@@ -1,5 +1,6 @@
 import { trimBars } from '../model/bars.ts'
 import { migrateSong } from '../model/migrate.ts'
+import { cleanSongVoicings } from '../model/songVoicings.ts'
 import { SCHEMA, type Bar, type Cols, type Section, type Song, type Voicings } from '../model/types.ts'
 import { parseChord } from '../theory/chords.ts'
 import { customBarres, customVoicings, emptyCustom, fullVoicings, sortKeys, type CustomChords } from '../theory/library.ts'
@@ -56,8 +57,9 @@ export interface CanonicalOptions {
   trim?: boolean
 }
 
-/** A plain copy of a song with keys in the fixed file order. */
+/** A plain copy of a song with keys in the fixed file order. `voicings` is written only when the song has some. */
 export function canonicalSong(song: Song, { trim = true }: CanonicalOptions = {}) {
+  const voicings = cleanSongVoicings(song.voicings)
   return {
     schema: SCHEMA,
     id: song.id,
@@ -72,6 +74,7 @@ export function canonicalSong(song: Song, { trim = true }: CanonicalOptions = {}
     instrument: song.instrument,
     lyricChords: song.lyricChords,
     tablature: song.tablature,
+    ...(voicings ? { voicings } : {}),
     favorite: song.favorite,
     tags: song.tags.slice(),
     updated: song.updated,

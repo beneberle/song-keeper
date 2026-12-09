@@ -17,6 +17,7 @@ import { QUALITIES, ROOTS, parseChord } from '../theory/chords.ts'
 import { diatonic } from '../theory/keys.ts'
 import { LABELS, stringCount } from '../theory/tuning.ts'
 import { BarGrid, BarTools } from './BarGrid.tsx'
+import { songShape } from '../model/songVoicings.ts'
 import { Lyrics } from './Lyrics.tsx'
 
 export interface SectionActions {
@@ -364,7 +365,7 @@ function TabField({
             type="button"
             className="btn sm"
             onClick={() =>
-              edit((s) => setHandTab(s, inst, initialHandTab(s, song.time, inst, (k) => library[inst][k] ?? null)))
+              edit((s) => setHandTab(s, inst, initialHandTab(s, song.time, inst, (k) => songShape(song, library, inst, k))))
             }
           >
             Hand-edit {inst} tab

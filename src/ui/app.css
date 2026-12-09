@@ -1052,3 +1052,41 @@ table.tabgrid input {
     break-inside: avoid;
   }
 }
+
+/* Chord strip diagrams that open this song's voicing chooser. */
+.dgbtn {
+  appearance: none;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 2px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dgbtn:hover,
+.dgbtn[aria-expanded='true'] {
+  border-color: var(--line);
+}
+/* A chord whose voicing this song chose: its name is underlined. */
+.dgbtn.own figcaption {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+.songvoicings {
+  margin: 6px 0 10px;
+}
+.vpick {
+  appearance: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.vpick[aria-pressed='true'] {
+  cursor: default;
+}
+.songvoicings form.row input {
+  width: 150px;
+  font-family: var(--mono);
+}

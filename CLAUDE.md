@@ -58,6 +58,7 @@ interface Song {
   transpose: number;       // -11..11 semitones, view setting saved with the song
   instrument: Instrument;  // last viewed instrument
   lyricChords: boolean;    // show chord names above lyrics in the song view
+  voicings?: Record<Instrument, Record<string, number[]>>; // per-song shape per chord key as shown; omitted = library primary
   tags: string[];
   favorite: boolean;
   sections: Section[];

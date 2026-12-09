@@ -11,6 +11,9 @@ export type TimeSig = '4/4' | '3/4' | '2/4' | '6/8'
 export type Division = 'whole' | 'half' | 'quarter' | 'eighth'
 export type Pattern = 'arpeggio' | 'strum'
 
+/** One chosen shape per chord-library key, per instrument. */
+export type SongVoicings = Record<Instrument, Record<string, number[]>>
+
 export const SCHEMA = 1
 
 export interface Song {
@@ -34,6 +37,11 @@ export interface Song {
   lyricChords: boolean
   /** Show tablature: the tab fields in the editor and the Tablature part of the song view. */
   tablature: boolean
+  /**
+   * This song's voicing choices per instrument, keyed by chord-library key as shown (after transpose
+   * and capo). Chords left out use the library's primary voicing. Absent when there are none.
+   */
+  voicings?: SongVoicings
   tags: string[]
   favorite: boolean
   sections: Section[]
