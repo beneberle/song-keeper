@@ -10,6 +10,7 @@
       "node"
     ],
     "module": "nodenext",
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",

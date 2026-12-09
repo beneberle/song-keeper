@@ -8,12 +8,12 @@ Vite + React + TypeScript, deployed on Vercel (project `song-keeper`, https://so
 
 ```
 src/
-  theory/       chords.ts (parse, transpose, display), seeder.ts (voicings), tuning.ts
+  theory/       chords.ts (parse, transpose, display), seeder.ts (rules and search), voicings.ts (seeded voicing table), voicingTable.ts, tuning.ts
   model/        types.ts, migrate.ts, bars.ts (division/slot rules), tab.ts (tab generation), layout.ts (row wrapping)
   storage/      adapter.ts (interface), api.ts (server adapter, sign-in), localStorage.ts, files.ts (export/import)
   ui/           Library, SongView, SongEditor, BarGrid, ChordLibrary, ChordDiagram, TabBlock, Lyrics
 api/            Vercel Functions: songs/index.ts, songs/[id].ts, chords.ts, session.ts, _lib.ts (db, auth)
-scripts/        import-data.ts (copy data/ into the database)
+scripts/        import-data.ts (copy data/ into the database), fold-chords.ts (fold app chord edits into voicings.ts)
 data/
   songs/        one JSON file per song, e.g. morning-light.json
   chords.json   custom and edited chord shapes only
@@ -86,7 +86,10 @@ Chord names are stored as authored. Transpose and capo are applied only when dis
 - Shapes are fret arrays, lowest string first, `-1` for muted. Guitar is EADGBE and ukulele is GCEA (re-entrant).
 - Shown chords use `steps = transpose - capo`. The song header shows the sounding key (key + transpose) and, when capo > 0, the shape key (key + transpose - capo).
 
-### Seeder (48 chords per instrument: 12 roots × maj, min, 7, dim)
+### Seeded voicings
+`theory/voicings.ts` is the source of the seeded voicings: every root × quality on both instruments, primary first, one chord per line, as written by `renderTable`. A chord missing from it falls back to the rules below. It was generated from those rules plus guitar shapes gathered from chord sites, and it now takes hand edits: chord edits made in the app are folded in with `npm run fold-chords` (see the `fold-chord-edits` skill), after which they are no longer custom and lose their "edited" badge.
+
+The rules, which built the table and cover missing chords (originally 48 chords per instrument: 12 roots × maj, min, 7, dim):
 1. Use a curated open shape if one exists (guitar C D E G A, Am Dm Em, C7 D7 E7 G7 A7 B7; ukulele all natural roots in maj, min, 7).
 2. Else for guitar maj, min and 7, use a movable barre: E shape (root on low E) or A shape (root on A), whichever root fret is lower, ties to E shape.
 3. Else search: all voicings in windows of 4 frets, every sounding note a chord tone, required tones present, guitar bass note = root, ≤ 4 fingers (a barre counts as one), at least 4 strings. Score = opens·0.6 − fingers·0.8 − mutes·0.7 − span²·0.3 − 0.5 if barre − 0.9 per fret above 2 for the lowest fret, minus 0.1 per fret summed on ukulele.

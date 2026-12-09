@@ -1,6 +1,7 @@
 import { QUALITIES, QUALITY_BY_ID, ROOTS, parseChord, type Quality, type QualityId } from './chords.ts'
-import { SCRAPED_GUITAR } from './scraped.ts'
-import { INSTRUMENTS, TUNING, parseFrets, type Instrument, type Shape } from './tuning.ts'
+import { VOICINGS } from './voicings.ts'
+import { tableShapes } from './voicingTable.ts'
+import { INSTRUMENTS, TUNING, type Instrument, type Shape } from './tuning.ts'
 
 /** One shape per chord (the primary voicing), per instrument, keyed by chord-library key (e.g. `C#m`). */
 export type ChordLibrary = Record<Instrument, Record<string, Shape>>
@@ -141,7 +142,7 @@ const ALTERNATES_FROM_SEARCH = 3
 const sameShape = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x, i) => x === b[i])
 const lowestFret = (f: Shape) => Math.min(...f.filter((x) => x > 0), 99)
 
-/** Search results at new positions up the neck, for chords with no scraped voicings. */
+/** Search results at new positions up the neck. */
 function searchAlternates(primary: Shape, ranked: Shape[]): Shape[] {
   const out: Shape[] = []
   const used = new Set([lowestFret(primary)])
@@ -158,24 +159,24 @@ function searchAlternates(primary: Shape, ranked: Shape[]): Shape[] {
 /** Voicings with a one-fret wider reach, for dense chords (e.g. ukulele maj9) the normal search misses. */
 const stretched = (inst: Instrument, root: number, q: Quality): Shape[] => rankedVoicings(inst, root, q, 4)
 
-const scraped = (key: string): Shape[] =>
-  (SCRAPED_GUITAR[key] ?? []).map((t) => parseFrets(t, TUNING.guitar.length)).filter((f): f is Shape => f !== null)
-
 /**
- * All seeded voicings for one chord, primary first, without duplicates.
- * Core qualities keep the curated, barre or searched primary. Guitar chords add the scraped
- * voicings, and other qualities lead with the first of them. Chords without scraped voicings
- * add search results at other positions on the neck.
+ * Voicings by the rules alone, primary first: core qualities use the curated open shape, a barre or
+ * the search; other qualities use the search. Alternates are search results further up the neck.
+ * This built the voicing table's ukulele lists and core primaries, and covers any chord the table lacks.
  */
-export function seedVoicings(inst: Instrument, root: number, q: Quality): Shape[] {
-  const fromSite = inst === 'guitar' ? scraped(ROOTS[root] + q.suffix) : []
-  const primary =
-    (q.core ? shapeFor(inst, root, q) : null) ?? fromSite[0] ?? bestVoicing(inst, root, q) ?? stretched(inst, root, q)[0]
+export function searchedVoicings(inst: Instrument, root: number, q: Quality): Shape[] {
+  const primary = (q.core ? shapeFor(inst, root, q) : null) ?? bestVoicing(inst, root, q) ?? stretched(inst, root, q)[0]
   if (!primary) return []
-  let rest = fromSite.length ? fromSite : searchAlternates(primary, rankedVoicings(inst, root, q))
+  let rest = searchAlternates(primary, rankedVoicings(inst, root, q))
   if (!rest.length) rest = searchAlternates(primary, stretched(inst, root, q))
-  const out = [primary]
-  for (const f of rest) if (!out.some((g) => sameShape(f, g))) out.push(f)
+  return [primary, ...rest]
+}
+
+/** All seeded voicings for one chord, primary first, without duplicates: its voicing-table list, else the rules. */
+export function seedVoicings(inst: Instrument, root: number, q: Quality): Shape[] {
+  const listed = tableShapes(VOICINGS, inst, ROOTS[root] + q.suffix)
+  const out: Shape[] = []
+  for (const f of listed.length ? listed : searchedVoicings(inst, root, q)) if (!out.some((g) => sameShape(f, g))) out.push(f)
   return out
 }
 
