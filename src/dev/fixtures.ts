@@ -129,7 +129,7 @@ export function fixtureSongs(): Song[] {
       ],
     }),
 
-    // Bluegrass with half-note bars and a hand-edited guitar tab.
+    // Bluegrass with half-note bars, a hand-edited guitar tab and a boom-chuck chorus.
     song(4, {
       id: 'fixture-blue-ridge-ramble',
       title: 'Blue Ridge Ramble',
@@ -170,7 +170,7 @@ export function fixtureSongs(): Song[] {
           '[G]Up the ridge where the [C]laurel grows\n[G]Banjo rings and the [D]creek still flows',
           { pattern: 'strum' },
         ),
-        section('chorus', 'Chorus', wholes('4/4', 'C', 'G', 'D', 'G'), '[C]Ramble on, [G]ramble free\n[D]Blue Ridge calling [G]home to me', { pattern: 'strum' }),
+        section('chorus', 'Chorus', wholes('4/4', 'C', 'G', 'D', 'G'), '[C]Ramble on, [G]ramble free\n[D]Blue Ridge calling [G]home to me', { pattern: 'boom-chuck' }),
         repeat('chorus-2', 'Chorus', 'chorus', '4/4'),
       ],
     }),

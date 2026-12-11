@@ -2,7 +2,7 @@ import { PITCH_CLASS } from '../theory/chords.ts'
 import { barsFrom, fitBar, isTimeSig, newBar, slotsOf } from './bars.ts'
 import { normalizeRepeats } from './repeats.ts'
 import { cleanSongVoicings } from './songVoicings.ts'
-import { SCHEMA, type Bar, type Cols, type Division, type Section, type Song, type TimeSig } from './types.ts'
+import { PATTERNS, SCHEMA, type Bar, type Cols, type Division, type Pattern, type Section, type Song, type TimeSig } from './types.ts'
 
 type Raw = Record<string, unknown>
 
@@ -40,7 +40,7 @@ function migrateSection(raw: unknown, time: TimeSig, index: number): Section {
     name: str(s.name, 'Verse'),
     bars,
     lyrics: str(s.lyrics),
-    pattern: s.pattern === 'strum' ? 'strum' : 'arpeggio',
+    pattern: PATTERNS.includes(s.pattern as Pattern) ? (s.pattern as Pattern) : 'arpeggio',
     tab: { guitar: migrateCols(tab.guitar), ukulele: migrateCols(tab.ukulele) },
   }
   const repeatOf = str(s.repeatOf)

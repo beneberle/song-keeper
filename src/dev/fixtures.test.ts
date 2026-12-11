@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { allowedDivs, slotsOf, TIME_SIGS } from '../model/bars.ts'
 import { groupByTag, UNTAGGED } from '../model/search.ts'
+import { PATTERNS } from '../model/types.ts'
 import { canonicalSong, parseSong, serializeSong, slugify } from '../storage/serialize.ts'
 import { createLocalStorageAdapter, memoryStore, PREFIX, SEEDED_KEY } from '../storage/localStorage.ts'
 import { fixtureSongs } from './fixtures.ts'
@@ -54,7 +55,7 @@ describe('fixture songs', () => {
     expect(new Set(bars.map((b) => b.div))).toEqual(new Set(['whole', 'half', 'quarter', 'eighth']))
     expect(new Set(songs.map((s) => s.mode))).toEqual(new Set(['major', 'minor']))
     expect(new Set(songs.map((s) => s.instrument))).toEqual(new Set(['guitar', 'ukulele']))
-    expect(new Set(sections.filter((x) => !x.repeatOf).map((x) => x.pattern))).toEqual(new Set(['arpeggio', 'strum']))
+    expect(new Set(sections.filter((x) => !x.repeatOf).map((x) => x.pattern))).toEqual(new Set(PATTERNS))
     expect(new Set(songs.map((s) => s.lyricChords))).toEqual(new Set([true, false]))
     expect(new Set(songs.map((s) => s.tablature))).toEqual(new Set([true, false]))
     expect(new Set(songs.map((s) => s.favorite))).toEqual(new Set([true, false]))

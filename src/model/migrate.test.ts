@@ -87,4 +87,11 @@ describe('changeTime', () => {
     expect(waltz.sections[0].bars[0]).toEqual({ div: 'eighth', cells: ['G', '', '', '', 'C', '', '', ''] })
     expect(s.sections[0].bars[0].div).toBe('half')
   })
+
+  it('keeps a known tab pattern and falls back to arpeggio for others', () => {
+    const pat = (pattern: unknown) => migrateSong({ id: 'a', sections: [{ id: 'v', pattern }] }).sections[0].pattern
+    expect(pat('boom-chuck')).toBe('boom-chuck')
+    expect(pat('strum')).toBe('strum')
+    expect(pat('polka')).toBe('arpeggio')
+  })
 })
