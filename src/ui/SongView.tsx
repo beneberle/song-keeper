@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { barsText, sectionChords } from '../model/bars.ts'
+import { barChords, barsText, sectionChords } from '../model/bars.ts'
 import { songChords } from '../model/lyrics.ts'
 import { arrangement } from '../model/repeats.ts'
 import { sectionTab } from '../model/tab.ts'
@@ -21,7 +21,7 @@ const INSTRUMENT_OPTIONS = [
   { value: 'ukulele', label: 'Ukulele' },
 ] as const
 
-/** The song sheet: header, then Chords, Tablature and Lyrics, in that order. */
+/** The song sheet: header, then Chords, Tablature (or a chord grid when the song has tablature off) and Lyrics, in that order. */
 export function SongSheet({
   song,
   voicings,
@@ -69,6 +69,13 @@ export function SongSheet({
         .filter((sec) => sectionChords(sec, song.time).length > 0 || sec.tab[inst])
         .map((sec) => ({ sec, blocks: sectionTab(sec, song.time, steps, inst, lookup) }))
         .filter((t) => t.blocks.length > 0)
+  // Without tablature, a plain grid of chord names, four bars to a row, stands in for it.
+  const grids = song.tablature
+    ? []
+    : order
+        .filter((o) => !o.repeat)
+        .map((o) => ({ sec: o.sec, bars: barChords(o.sec, song.time, steps) }))
+        .filter((g) => g.bars.some((b) => b.length))
   const lyrics = order.filter((o) => o.sec.lyrics.trim())
 
   const sub = [
@@ -185,6 +192,28 @@ export function SongSheet({
               </section>
             ))}
           </div>
+        </>
+      )}
+
+      {grids.length > 0 && (
+        <>
+          <h3 className="part">Progression</h3>
+          {grids.map(({ sec, bars }) => (
+            <section className="sec" key={sec.id}>
+              <h4>{sec.name}</h4>
+              <ol className="pgrid" aria-label={`${sec.name || 'Section'} bars`}>
+                {bars.map((names, i) => (
+                  <li key={i} className={names.length ? undefined : 'empty'}>
+                    {names.length ? (
+                      names.map((n, k) => <span key={k}>{n}</span>)
+                    ) : (
+                      <span aria-label="No chord">–</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
         </>
       )}
 

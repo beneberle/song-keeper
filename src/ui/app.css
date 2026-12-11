@@ -585,6 +585,35 @@ h1.page {
   color: var(--chord);
   overflow-wrap: anywhere;
 }
+/* Chord progression grid, shown in place of tablature: four bars to a row. */
+.pgrid {
+  list-style: none;
+  margin: 8px 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-left: 2px solid var(--line);
+}
+.pgrid li {
+  border-right: 2px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 10px;
+  min-height: 2.4em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  font: 600 1rem var(--mono);
+  color: var(--chord);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.pgrid li:nth-child(-n + 4) {
+  border-top: 1px solid var(--line);
+}
+.pgrid li.empty {
+  color: var(--muted);
+}
 .tabs {
   margin: 8px 0 10px;
 }
@@ -1048,7 +1077,8 @@ table.tabgrid input {
   .sec h4 {
     break-after: avoid;
   }
-  .chordstrip {
+  .chordstrip,
+  .pgrid {
     break-inside: avoid;
   }
 }
