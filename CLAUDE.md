@@ -12,6 +12,7 @@ src/
   model/        types.ts, migrate.ts, bars.ts (division/slot rules), tab.ts (tab generation), layout.ts (row wrapping)
   storage/      adapter.ts (interface), api.ts (server adapter, sign-in), localStorage.ts, files.ts (export/import)
   ui/           Library, SongView, SongEditor, BarGrid, ChordLibrary, ChordDiagram, TabBlock, Lyrics
+  dev/          fixtures.ts (10 test songs for local work), seed.ts (load them into localStorage)
 api/            Vercel Functions: songs/index.ts, songs/[id].ts, chords.ts, session.ts, _lib.ts (db, auth)
 scripts/        import-data.ts (copy data/ into the database), fold-chords.ts (fold app chord edits into voicings.ts)
 data/
@@ -20,7 +21,7 @@ data/
 reference/prototype.html
 ```
 
-Keep `theory/`, `model/` and `storage/` free of React so they are unit-testable.
+Keep `theory/`, `model/`, `storage/` and `dev/` free of React so they are unit-testable.
 
 ## Storage (important)
 
@@ -149,3 +150,8 @@ Drag chords onto lyric syllables; more strum and picking patterns; ChordPro impo
 
 ## Conventions
 Commit one logical change at a time. Run `npm test` and `npm run build` before committing. Do not store secrets or personal data in `data/`.
+
+### Test data for local work
+`npm run dev:fixtures` starts the dev server and opens `/?fixtures`, which replaces the local (localStorage) songbook with the ten songs in `src/dev/fixtures.ts`: original songs tagged Cajun, Bluegrass, Rock and Country, plus one untagged. Ids and timestamps are fixed, so every load is the same. Other local settings are kept. It works only on `npm run dev`, never in a production build, and does not touch the Neon database.
+
+Keep the fixtures in step with the data model. When a change adds or changes a song field, a section field or an option (a time signature, division, pattern and so on), update `fixtures.ts` in the same commit so at least one fixture uses the new value, and add a check to the "cover the options of the data model" test in `fixtures.test.ts`. A new required field fails the build until the fixtures have it, and the save-and-load test fails when a migration or serializer change would alter a fixture.

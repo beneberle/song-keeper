@@ -7,6 +7,8 @@ import { emptyCustom, type CustomChords } from '../theory/library.ts'
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 
 export const PREFIX = 'pocket-songbook/'
+/** Set once the first-run sample song has been added, so deleting every song does not bring it back. */
+export const SEEDED_KEY = PREFIX + 'seeded'
 const SONG_PREFIX = PREFIX + 'song/'
 const CHORDS_KEY = PREFIX + 'chords'
 
