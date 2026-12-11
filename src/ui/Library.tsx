@@ -57,7 +57,7 @@ export function Library({
                 <div className="grow">
                   <h3>{s.title}</h3>
                   <div className="meta">
-                    {[s.artist, s.year, s.time, 'Key ' + s.key + (s.mode === 'minor' ? 'm' : ''), s.instrument === 'ukulele' ? 'Ukulele' : 'Guitar']
+                    {[s.artist, s.year]
                       .filter(Boolean)
                       .join(' · ')}
                   </div>
