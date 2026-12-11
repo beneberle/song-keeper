@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { allTags, filterSongs } from '../model/search.ts'
+import { allTags, filterSongs, groupByTag } from '../model/search.ts'
 import type { Song } from '../model/types.ts'
 import { FavoriteButton } from './controls.tsx'
 import { hrefFor } from './hooks.ts'
@@ -19,6 +19,7 @@ export function Library({
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const tags = allTags(songs)
   const list = filterSongs(songs, { query, tag, favoritesOnly })
+  const groups = groupByTag(list, tag)
 
   return (
     <>
@@ -50,32 +51,30 @@ export function Library({
       </div>
 
       {list.length ? (
-        <ul className="songlist">
-          {list.map((s) => (
-            <li key={s.id}>
-              <a className="songrow" href={hrefFor({ name: 'song', id: s.id })}>
-                <div className="grow">
-                  <h3>{s.title}</h3>
-                  <div className="meta">
-                    {[s.artist, s.year, s.time, 'Key ' + s.key + (s.mode === 'minor' ? 'm' : ''), s.instrument === 'ukulele' ? 'Ukulele' : 'Guitar']
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </div>
-                  {s.tags.length > 0 && (
-                    <div className="row tags">
-                      {s.tags.map((t) => (
-                        <span key={t} className="chip">
-                          {t}
-                        </span>
-                      ))}
+        groups.map((g, i) => (
+          <section key={g.tag} className="taggroup" aria-labelledby={'taggroup-' + i}>
+            <h2 id={'taggroup-' + i} className="taghead">
+              {g.tag}
+            </h2>
+            <ul className="songlist">
+              {g.songs.map((s) => (
+                <li key={s.id}>
+                  <a className="songrow" href={hrefFor({ name: 'song', id: s.id })}>
+                    <div className="grow">
+                      <h3>{s.title}</h3>
+                      <div className="meta">
+                        {[s.artist, s.year]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
                     </div>
-                  )}
-                </div>
-              </a>
-              <FavoriteButton on={s.favorite} title={s.title} onToggle={() => onPatch(s.id, { favorite: !s.favorite })} />
-            </li>
-          ))}
-        </ul>
+                  </a>
+                  <FavoriteButton on={s.favorite} title={s.title} onToggle={() => onPatch(s.id, { favorite: !s.favorite })} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
       ) : (
         <p className="muted">
           {songs.length

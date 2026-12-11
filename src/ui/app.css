@@ -172,7 +172,6 @@ nav {
 }
 nav a {
   padding: 8px 12px;
-  border-radius: 8px;
   color: var(--muted);
   font-weight: 600;
   text-decoration: none;
@@ -195,9 +194,8 @@ input[type='password'] {
   min-height: 40px;
 }
 nav a[aria-current='page'] {
-  background: var(--panel);
+  background: color-mix(in srgb, var(--ink) 6%, var(--bg));
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 nav a.acctlink {
   display: inline-flex;
@@ -350,6 +348,38 @@ button.chip[aria-checked='true'] {
   background: var(--accent);
   color: var(--accent-ink);
 }
+/* A dropdown that looks like one button: the native select, restyled, with a caret on top. */
+.selbtn {
+  position: relative;
+  display: inline-flex;
+}
+.selbtn select {
+  appearance: none;
+  width: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 32px 8px 14px;
+  min-height: 40px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.selbtn select:hover {
+  border-color: var(--accent);
+}
+/* A chevron drawn with borders, so it does not depend on the font having a glyph. */
+.selbtn .caret {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
 .stepper {
   display: inline-flex;
   align-items: center;
@@ -412,6 +442,18 @@ h1.page {
 .filters {
   margin: 10px 0 6px;
 }
+/* Songs are grouped under a quiet heading per tag; a song with several tags shows in each group. */
+.taggroup {
+  margin-top: 18px;
+}
+.taghead {
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
 /* Songs read as a plain typeset list: no boxes, just title, a quiet meta line and space between. */
 .songlist {
   list-style: none;
@@ -451,15 +493,6 @@ h1.page {
   font-size: 0.86rem;
   letter-spacing: 0.02em;
   margin-top: 3px;
-}
-.songrow .tags {
-  gap: 4px;
-  margin-top: 6px;
-}
-.songrow .tags .chip {
-  font-size: 0.78rem;
-  letter-spacing: 0.02em;
-  padding: 1px 8px;
 }
 
 /* song view */
@@ -584,6 +617,35 @@ h1.page {
   font: 400 0.9rem var(--mono);
   color: var(--chord);
   overflow-wrap: anywhere;
+}
+/* Chord progression grid, shown in place of tablature: four bars to a row. */
+.pgrid {
+  list-style: none;
+  margin: 8px 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-left: 2px solid var(--line);
+}
+.pgrid li {
+  border-right: 2px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 10px;
+  min-height: 2.4em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  font: 600 1rem var(--mono);
+  color: var(--chord);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.pgrid li:nth-child(-n + 4) {
+  border-top: 1px solid var(--line);
+}
+.pgrid li.empty {
+  color: var(--muted);
 }
 .tabs {
   margin: 8px 0 10px;
@@ -1048,7 +1110,8 @@ table.tabgrid input {
   .sec h4 {
     break-after: avoid;
   }
-  .chordstrip {
+  .chordstrip,
+  .pgrid {
     break-inside: avoid;
   }
 }

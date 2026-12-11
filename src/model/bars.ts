@@ -107,10 +107,14 @@ export function trimBars(bars: readonly Bar[], time: TimeSig): Bar[] {
 export const sectionChords = (sec: Section, time: TimeSig): string[] =>
   trimBars(sec.bars, time).flatMap((b) => activeCells(b, time).map((x) => x.chord))
 
+/** Chord names shown in each bar, transposed by `steps`, without trailing empty bars. An empty bar is `[]`. */
+export const barChords = (sec: Section, time: TimeSig, steps: number): string[][] =>
+  trimBars(sec.bars, time).map((b) => activeCells(b, time).map((x) => chordDisplay(x.chord, steps).name))
+
 /** One-line progression, e.g. `G | Em | C D | –`, transposed by `steps`. */
 export const barsText = (sec: Section, time: TimeSig, steps: number): string =>
-  trimBars(sec.bars, time)
-    .map((b) => activeCells(b, time).map((x) => chordDisplay(x.chord, steps).name).join(' ') || '–')
+  barChords(sec, time, steps)
+    .map((names) => names.join(' ') || '–')
     .join(' | ')
 
 /** Pad cells for a time signature and fix a division it does not allow. Never truncates. */

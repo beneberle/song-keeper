@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededLibrary } from '../theory/seeder.ts'
 import { LABELS, type Instrument } from '../theory/tuning.ts'
 import { newBar } from './bars.ts'
-import { barTab, initialHandTab, namesLine, playAt, sectionTab, tabLines, type ShapeLookup } from './tab.ts'
+import { barTab, boomChuckAt, initialHandTab, namesLine, playAt, sectionTab, tabLines, type ShapeLookup } from './tab.ts'
 import type { Bar, Section } from './types.ts'
 
 const lib = seededLibrary()
@@ -100,6 +100,54 @@ describe('barTab', () => {
   it('strums 6/8 every three slots', () => {
     const b = barTab(whole('E', 6), '6/8', 'strum', 0, 'guitar', lookup('guitar'))
     expect(b.cols.map((c) => c.some(Boolean))).toEqual([true, false, false, true, false, false])
+  })
+})
+
+describe('boom-chuck', () => {
+  const shapes: Record<string, number[]> = { G: [3, 2, 0, 0, 0, 3], C: [-1, 3, 2, 0, 1, 0], 'G/B': [-1, 2, 0, 0, 3, 3] }
+  const fixed: ShapeLookup = (_, name) => shapes[name] ?? null
+
+  it('plays the low root on beat one and G, B and high E on the other beats', () => {
+    const b = barTab(whole('G'), '4/4', 'boom-chuck', 0, 'guitar', fixed)
+    expect(tabLines(b.cols, LABELS.guitar)).toEqual([
+      'e|-------3-----3-----3----|',
+      'B|-------0-----0-----0----|',
+      'G|-------0-----0-----0----|',
+      'D|------------------------|',
+      'A|------------------------|',
+      'E|-3----------------------|',
+    ])
+  })
+
+  it('takes the root from the lowest string that plays it, and a slash chord its bass', () => {
+    expect(boomChuckAt(shapes.C, 'guitar', 0, 0, 2)).toEqual([1])
+    expect(boomChuckAt(shapes['G/B'], 'guitar', 11, 0, 2)).toEqual([1])
+    const b = barTab(whole('G/B'), '4/4', 'boom-chuck', 0, 'guitar', fixed)
+    expect(b.cols[0]).toEqual(['', '', '', '', '2', ''])
+  })
+
+  it('falls back to the lowest string when no string plays the bass', () => {
+    expect(boomChuckAt([3, 2, 0, 0, 0, 3], 'guitar', 9, 0, 2)).toEqual([0])
+  })
+
+  it('chucks on every beat after the first in 3/4 and 6/8, and leaves off-beats silent', () => {
+    const beats = (time: '3/4' | '6/8') =>
+      barTab(whole('G', 6), time, 'boom-chuck', 0, 'guitar', fixed).cols.map((c) => c.filter(Boolean).length)
+    expect(beats('3/4')).toEqual([1, 0, 3, 0, 3, 0])
+    expect(beats('6/8')).toEqual([1, 0, 0, 3, 0, 0])
+  })
+
+  it('keeps the boom on beat one of the bar when a chord changes mid-bar', () => {
+    const bar: Bar = { div: 'half', cells: ['G', '', '', '', 'C', '', '', ''] }
+    const cols = barTab(bar, '4/4', 'boom-chuck', 0, 'guitar', fixed).cols
+    expect(cols[0]).toEqual(['', '', '', '', '', '3'])
+    expect(cols[4]).toEqual(['0', '1', '0', '', '', ''])
+  })
+
+  it('on ukulele booms the lowest-pitched root and chucks the other strings', () => {
+    // C = 0 0 0 3: the C string is the lowest note (the G string is high).
+    expect(boomChuckAt([0, 0, 0, 3], 'ukulele', 0, 0, 2)).toEqual([1])
+    expect(boomChuckAt([0, 0, 0, 3], 'ukulele', 0, 2, 2)).toEqual([0, 2, 3])
   })
 })
 

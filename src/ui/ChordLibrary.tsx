@@ -24,7 +24,7 @@ import { defaultFrets } from '../theory/seeder.ts'
 import type { Shape } from '../theory/tuning.ts'
 import { formatFrets, parseFrets, stringCount } from '../theory/tuning.ts'
 import { ChordDiagram } from './ChordDiagram.tsx'
-import { Segmented } from './controls.tsx'
+import { SelectButton } from './controls.tsx'
 
 const CORE_IDS = new Set<QualityId>(QUALITIES.filter((q) => q.core).map((q) => q.id))
 
@@ -165,7 +165,7 @@ export function ChordLibrary({
       <div className="row">
         <h1 className="page">Chords</h1>
         <div className="spacer" />
-        <Segmented<Instrument>
+        <SelectButton<Instrument>
           label="Instrument"
           value={inst}
           options={INSTRUMENT_OPTIONS}

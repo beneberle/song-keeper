@@ -12,6 +12,7 @@ src/
   model/        types.ts, migrate.ts, bars.ts (division/slot rules), tab.ts (tab generation), layout.ts (row wrapping)
   storage/      adapter.ts (interface), api.ts (server adapter, sign-in), localStorage.ts, files.ts (export/import)
   ui/           Library, SongView, SongEditor, BarGrid, ChordLibrary, ChordDiagram, TabBlock, Lyrics
+  dev/          fixtures.ts (10 test songs for local work), seed.ts (load them into localStorage)
 api/            Vercel Functions: songs/index.ts, songs/[id].ts, chords.ts, session.ts, _lib.ts (db, auth)
 scripts/        import-data.ts (copy data/ into the database), fold-chords.ts (fold app chord edits into voicings.ts)
 data/
@@ -20,7 +21,7 @@ data/
 reference/prototype.html
 ```
 
-Keep `theory/`, `model/` and `storage/` free of React so they are unit-testable.
+Keep `theory/`, `model/`, `storage/` and `dev/` free of React so they are unit-testable.
 
 ## Storage (important)
 
@@ -69,7 +70,7 @@ interface Section {
   name: string;
   bars: Bar[];
   lyrics: string;          // ChordPro-style: "[G]word [Em]word"
-  pattern: 'arpeggio' | 'strum';
+  pattern: 'arpeggio' | 'strum' | 'boom-chuck';
   tab: { guitar: Cols | null; ukulele: Cols | null }; // null = auto
 }
 interface Bar { div: Division; cells: string[]; }  // cells.length >= slotsOf(time); chord names as written (concert key)
@@ -107,6 +108,7 @@ The prototype's `OPEN`, `BARRE_E`, `BARRE_A` and `bestVoicing` hold the exact ta
 - Chord at slot i plays from i until the next chord. Position `k = i − chordStart`.
 - Arpeggio: sounding strings S low to high, `m = |S|`; sequence `[0, m−3, m−2, m−1, m−2, m−3, m−2, m−1]` indexed by `k mod 8` and clamped. It restarts at each chord.
 - Strum: all sounding strings when `k mod step == 0`, where step is 2, or 3 in 6/8.
+- Boom chuck: on beat one of the bar (slot 0), the boom: the lowest-sounding string that plays the chord's bass (slash bass, else root), else the lowest-sounding string. On every other beat (slot `mod step == 0`), the chuck: on guitar the sounding strings among G, B and high E (the top three sounding strings if none of those sound), on ukulele every sounding string but the boom string. Off-beat slots are silent. A chord starting mid-bar gets only chucks.
 - Cell text is `-` plus the fret, padded to width 3. Chord names are printed above, aligned to the fret column of the slot they start on, truncated before the next name.
 - Hand-edited tab is stored per section and instrument, is grouped into bars of `slots` columns for display, and ignores transpose and capo.
 
@@ -149,3 +151,8 @@ Drag chords onto lyric syllables; more strum and picking patterns; ChordPro impo
 
 ## Conventions
 Commit one logical change at a time. Run `npm test` and `npm run build` before committing. Do not store secrets or personal data in `data/`.
+
+### Test data for local work
+`npm run dev:fixtures` starts the dev server and opens `/?fixtures`, which replaces the local (localStorage) songbook with the ten songs in `src/dev/fixtures.ts`: original songs tagged Cajun, Bluegrass, Rock and Country, plus one untagged. Ids and timestamps are fixed, so every load is the same. Other local settings are kept. It works only on `npm run dev`, never in a production build, and does not touch the Neon database.
+
+Keep the fixtures in step with the data model. When a change adds or changes a song field, a section field or an option (a time signature, division, pattern and so on), update `fixtures.ts` in the same commit so at least one fixture uses the new value, and add a check to the "cover the options of the data model" test in `fixtures.test.ts`. A new required field fails the build until the fixtures have it, and the save-and-load test fails when a migration or serializer change would alter a fixture.

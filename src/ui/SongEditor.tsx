@@ -6,7 +6,7 @@ import { originalOf, repeatSectionIn, repeatsOf, unlinkSection } from '../model/
 import { SECTION_PRESETS } from '../model/songs.ts'
 import type { Instrument, Mode, Section, Song, TimeSig, Voicings } from '../model/types.ts'
 import { ROOTS } from '../theory/chords.ts'
-import { Segmented } from './controls.tsx'
+import { SelectButton } from './controls.tsx'
 import { hrefFor, useContainerWidth } from './hooks.ts'
 import { SectionEditor } from './SectionEditor.tsx'
 
@@ -49,7 +49,7 @@ export function SongEditor({
           ‹ Done
         </a>
         <div className="spacer" />
-        <Segmented<Instrument>
+        <SelectButton<Instrument>
           label="Instrument"
           value={song.instrument}
           options={INSTRUMENT_OPTIONS}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { migrateSong } from './migrate.ts'
 import { sampleSong } from './sample.ts'
-import { allTags, filterSongs } from './search.ts'
+import { allTags, filterSongs, groupByTag, UNTAGGED } from './search.ts'
 
 const songs = [
   sampleSong(1),
@@ -42,5 +42,28 @@ describe('allTags', () => {
 describe('sampleSong', () => {
   it('is already in the current schema', () => {
     expect(migrateSong(sampleSong(5))).toEqual(sampleSong(5))
+  })
+})
+
+describe('groupByTag', () => {
+  const untagged = migrateSong({ id: 'd', title: 'Drift', tags: [] })
+  const all = filterSongs([...songs, untagged], { query: '', tag: '', favoritesOnly: false })
+  const shape = (tag = '') => groupByTag(all, tag).map((g) => [g.tag, g.songs.map((s) => s.title)])
+
+  it('lists each tag in order, songs under every tag they carry, untagged last', () => {
+    expect(shape()).toEqual([
+      ['easy', ['Morning Light', 'Apple']],
+      ['folk', ['Apple', 'Blue Road']],
+      ['sample', ['Morning Light']],
+      [UNTAGGED, ['Drift']],
+    ])
+  })
+
+  it('shows only the chosen tag when one is selected', () => {
+    expect(shape('folk')).toEqual([['folk', ['Apple', 'Blue Road']]])
+  })
+
+  it('drops the untagged group when every song has a tag', () => {
+    expect(groupByTag(songs).map((g) => g.tag)).not.toContain(UNTAGGED)
   })
 })

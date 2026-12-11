@@ -3,6 +3,7 @@ import {
   moveCursor,
   activeCells,
   allowedDivs,
+  barChords,
   barsText,
   divLabel,
   divName,
@@ -118,6 +119,11 @@ describe('trimBars and barsText', () => {
   it('writes the progression, transposed, with a dash for empty bars', () => {
     expect(barsText(sec, '4/4', 0)).toBe('G | – | C D/F#')
     expect(barsText(sec, '4/4', 2)).toBe('A | – | D E/Ab')
+  })
+
+  it('lists the chord names of each bar, transposed, with empty bars empty', () => {
+    expect(barChords(sec, '4/4', 0)).toEqual([['G'], [], ['C', 'D/F#']])
+    expect(barChords(sec, '4/4', 2)).toEqual([['A'], [], ['D', 'E/Ab']])
   })
 })
 

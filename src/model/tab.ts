@@ -1,5 +1,5 @@
-import { chordDisplay } from '../theory/chords.ts'
-import { stringCount, type Instrument, type Shape } from '../theory/tuning.ts'
+import { chordDisplay, mod12, parseChord } from '../theory/chords.ts'
+import { OPEN_PITCH, stringCount, type Instrument, type Shape } from '../theory/tuning.ts'
 import { slotsOf, stepOf, trimBars, unitOf } from './bars.ts'
 import type { Bar, Pattern, Section, TimeSig } from './types.ts'
 
@@ -12,13 +12,39 @@ export type ShapeLookup = (key: string, name: string) => Shape | null
  * Arpeggio: one string from [0, m−3, m−2, m−1, m−2, m−3, m−2, m−1] over the m sounding strings, clamped.
  * Strum: every sounding string on each beat (every `step` slots).
  */
-export function playAt(shape: Shape, k: number, pattern: Pattern, step: number): number[] {
+export function playAt(shape: Shape, k: number, pattern: Exclude<Pattern, 'boom-chuck'>, step: number): number[] {
   const sounding = shape.flatMap((f, i) => (f >= 0 ? [i] : []))
   if (!sounding.length) return []
   if (pattern === 'strum') return k % step === 0 ? sounding : []
   const m = sounding.length
   const seq = [0, m - 3, m - 2, m - 1, m - 2, m - 3, m - 2, m - 1]
   return [sounding[Math.max(0, Math.min(m - 1, seq[k % 8]))]]
+}
+
+/** Guitar strings the boom-chuck "chuck" plays: G, B and high E. */
+const GUITAR_CHUCK = [3, 4, 5]
+
+/**
+ * Indices of the strings (lowest first) played at `slot` of a bar in the boom-chuck pattern.
+ * Beat one of the bar (slot 0) is the "boom": the lowest-sounding string that plays `bass` (the chord's
+ * slash bass, else its root, as a pitch class), or the lowest-sounding string if none does.
+ * Every other beat (every `step` slots) is the "chuck": on guitar the sounding strings among G, B and high E
+ * (the top three sounding strings if none of those sound); on ukulele every sounding string but the boom string.
+ * Off-beat slots are silent.
+ */
+export function boomChuckAt(shape: Shape, inst: Instrument, bass: number | null, slot: number, step: number): number[] {
+  if (slot % step !== 0) return []
+  const pitch = (i: number) => OPEN_PITCH[inst][i] + shape[i]
+  const sounding = shape.flatMap((f, i) => (f >= 0 ? [i] : [])).sort((a, b) => pitch(a) - pitch(b))
+  if (!sounding.length) return []
+  const boom = sounding.find((i) => bass !== null && pitch(i) % 12 === bass) ?? sounding[0]
+  if (slot === 0) return [boom]
+  const chuck =
+    inst === 'guitar'
+      ? GUITAR_CHUCK.filter((i) => shape[i] >= 0)
+      : sounding.filter((i) => i !== boom)
+  const strings = chuck.length ? chuck : sounding.slice(-3)
+  return strings.slice().sort((a, b) => a - b)
 }
 
 export interface TabBlock {
@@ -48,19 +74,21 @@ export function barTab(
   const names = new Array<string>(n).fill('')
   const cols = Array.from({ length: n }, () => new Array<string>(ns).fill(''))
   const missing: string[] = []
-  let cur: { shape: Shape | null; start: number } | null = null
+  let cur: { shape: Shape | null; start: number; bass: number | null } | null = null
   for (let i = 0; i < n; i++) {
     const c = i % u === 0 ? bar.cells[i] : ''
     if (c) {
       const d = chordDisplay(c, steps)
       const shape = d.key ? lookup(d.key, d.name) : null
+      const p = parseChord(c)
       names[i] = d.name
-      cur = { shape, start: i }
+      cur = { shape, start: i, bass: p ? mod12((p.bass ?? p.root) + steps) : null }
       if (!shape) missing.push(d.name)
     }
     if (cur?.shape) {
       const shape = cur.shape
-      for (const si of playAt(shape, i - cur.start, pattern, step)) cols[i][ns - 1 - si] = String(shape[si])
+      const play = pattern === 'boom-chuck' ? boomChuckAt(shape, inst, cur.bass, i, step) : playAt(shape, i - cur.start, pattern, step)
+      for (const si of play) cols[i][ns - 1 - si] = String(shape[si])
     }
   }
   return { names, cols, missing }

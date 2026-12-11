@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createApiAdapter, detectBackend, readOnly, signIn, signOut, type Backend } from '../storage/api.ts'
-import { createLocalStorageAdapter, memoryStore, PREFIX, type KeyValueStore } from '../storage/localStorage.ts'
+import { createLocalStorageAdapter, memoryStore, PREFIX, SEEDED_KEY, type KeyValueStore } from '../storage/localStorage.ts'
 import { Toast } from './controls.tsx'
 import { useRoute, useToast } from './hooks.ts'
 import { BarresContext } from './barreContext.ts'
@@ -15,8 +15,6 @@ import { useTheme } from './theme.ts'
 import { Account } from './Account.tsx'
 import { Settings } from './Settings.tsx'
 import './app.css'
-
-const SEEDED_KEY = PREFIX + 'seeded'
 
 /** localStorage if it works here, else an in-memory store and a warning. */
 function openStore(): { store: KeyValueStore; persistent: boolean } {
