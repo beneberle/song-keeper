@@ -23,3 +23,22 @@ export function filterSongs(songs: readonly Song[], f: SongFilter): Song[] {
 
 /** Every tag used, sorted. */
 export const allTags = (songs: readonly Song[]): string[] => [...new Set(songs.flatMap((s) => s.tags))].sort()
+
+/** Heading of the group for songs with no tags. */
+export const UNTAGGED = 'Everything Else...'
+
+export interface TagGroup {
+  tag: string
+  songs: Song[]
+}
+
+/**
+ * Songs grouped under each tag, tags sorted, then the untagged songs under UNTAGGED. A song with several tags
+ * is listed under each. Order within a group is the input order. With `only`, just that tag's group.
+ */
+export function groupByTag(songs: readonly Song[], only = ''): TagGroup[] {
+  const tags = only ? [only] : allTags(songs)
+  const groups = tags.map((tag) => ({ tag, songs: songs.filter((s) => s.tags.includes(tag)) }))
+  if (!only) groups.push({ tag: UNTAGGED, songs: songs.filter((s) => s.tags.length === 0) })
+  return groups.filter((g) => g.songs.length > 0)
+}
