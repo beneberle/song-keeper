@@ -9,7 +9,7 @@ import { addVoicing } from '../theory/library.ts'
 import { displaySteps, keyNames } from '../theory/keys.ts'
 import { LABELS, formatFrets } from '../theory/tuning.ts'
 import { ChordDiagram } from './ChordDiagram.tsx'
-import { FavoriteButton, Segmented, Stepper } from './controls.tsx'
+import { FavoriteButton, SelectButton, Stepper } from './controls.tsx'
 import { signed } from './format.ts'
 import { hrefFor, useCharWidth, useContainerWidth, useTabOpen } from './hooks.ts'
 import { Lyrics } from './Lyrics.tsx'
@@ -277,7 +277,7 @@ export function SongView({
       </div>
 
       <div className="row noprint controls">
-        <Segmented<Instrument>
+        <SelectButton<Instrument>
           label="Instrument"
           value={song.instrument}
           options={INSTRUMENT_OPTIONS}

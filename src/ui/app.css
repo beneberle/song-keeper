@@ -350,6 +350,38 @@ button.chip[aria-checked='true'] {
   background: var(--accent);
   color: var(--accent-ink);
 }
+/* A dropdown that looks like one button: the native select, restyled, with a caret on top. */
+.selbtn {
+  position: relative;
+  display: inline-flex;
+}
+.selbtn select {
+  appearance: none;
+  width: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 32px 8px 14px;
+  min-height: 40px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.selbtn select:hover {
+  border-color: var(--accent);
+}
+/* A chevron drawn with borders, so it does not depend on the font having a glyph. */
+.selbtn .caret {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
 .stepper {
   display: inline-flex;
   align-items: center;

@@ -22,6 +22,32 @@ export function Segmented<T extends string>({
   )
 }
 
+/** One compact button showing the current choice; it opens the platform's dropdown to pick another. */
+export function SelectButton<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: readonly { value: T; label: string }[]
+  onChange: (v: T) => void
+}) {
+  return (
+    <span className="selbtn">
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <span className="caret" aria-hidden="true" />
+    </span>
+  )
+}
+
 /** A labelled −/+ control for a bounded integer. */
 export function Stepper({
   label,
