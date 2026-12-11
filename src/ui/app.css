@@ -172,7 +172,6 @@ nav {
 }
 nav a {
   padding: 8px 12px;
-  border-radius: 8px;
   color: var(--muted);
   font-weight: 600;
   text-decoration: none;
@@ -195,9 +194,8 @@ input[type='password'] {
   min-height: 40px;
 }
 nav a[aria-current='page'] {
-  background: var(--panel);
+  background: color-mix(in srgb, var(--ink) 6%, var(--bg));
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
 nav a.acctlink {
   display: inline-flex;
