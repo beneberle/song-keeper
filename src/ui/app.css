@@ -494,15 +494,6 @@ h1.page {
   letter-spacing: 0.02em;
   margin-top: 3px;
 }
-.songrow .tags {
-  gap: 4px;
-  margin-top: 6px;
-}
-.songrow .tags .chip {
-  font-size: 0.78rem;
-  letter-spacing: 0.02em;
-  padding: 1px 8px;
-}
 
 /* song view */
 .controls {

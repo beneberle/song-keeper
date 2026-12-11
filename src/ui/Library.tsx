@@ -67,15 +67,6 @@ export function Library({
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
-                      {s.tags.length > 0 && (
-                        <div className="row tags">
-                          {s.tags.map((t) => (
-                            <span key={t} className="chip">
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   </a>
                   <FavoriteButton on={s.favorite} title={s.title} onToggle={() => onPatch(s.id, { favorite: !s.favorite })} />
