@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { barChords, barsText, sectionChords } from '../model/bars.ts'
+import { barSlots, barsText, sectionChords } from '../model/bars.ts'
 import { songChords } from '../model/lyrics.ts'
 import { arrangement } from '../model/repeats.ts'
 import { sectionTab } from '../model/tab.ts'
@@ -74,8 +74,8 @@ export function SongSheet({
     ? []
     : order
         .filter((o) => !o.repeat)
-        .map((o) => ({ sec: o.sec, bars: barChords(o.sec, song.time, steps) }))
-        .filter((g) => g.bars.some((b) => b.length))
+        .map((o) => ({ sec: o.sec, bars: barSlots(o.sec, song.time, steps) }))
+        .filter((g) => g.bars.some((b) => b.some(Boolean)))
   const lyrics = order.filter((o) => o.sec.lyrics.trim())
 
   const sub = [
@@ -202,15 +202,31 @@ export function SongSheet({
             <section className="sec" key={sec.id}>
               <h4>{sec.name}</h4>
               <ol className="pgrid" aria-label={`${sec.name || 'Section'} bars`}>
-                {bars.map((names, i) => (
-                  <li key={i} className={names.length ? undefined : 'empty'}>
-                    {names.length ? (
-                      names.map((n, k) => <span key={k}>{n}</span>)
-                    ) : (
+                {bars.map((slots, i) =>
+                  slots.some(Boolean) ? (
+                    <li
+                      key={i}
+                      className={slots.length >= 6 ? 'sp' : undefined}
+                      style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}
+                      aria-label={slots.map((n) => n || 'hold').join(' ')}
+                    >
+                      {holds(slots).map(({ name, at, len }) => (
+                        <span
+                          key={at}
+                          className={name ? undefined : 'hold'}
+                          title={name || undefined}
+                          style={{ gridColumn: `span ${len}`, ['--k' as string]: len }}
+                        >
+                          {name || '/'}
+                        </span>
+                      ))}
+                    </li>
+                  ) : (
+                    <li key={i} className="empty">
                       <span aria-label="No chord">–</span>
-                    )}
-                  </li>
-                ))}
+                    </li>
+                  ),
+                )}
               </ol>
             </section>
           ))}
@@ -344,4 +360,17 @@ export function SongView({
       />
     </>
   )
+}
+
+/**
+ * Group a bar's slots into the stretch each chord holds: from its slot to the next chord.
+ * Slots before the first chord (the previous bar's chord still sounding) form a nameless group.
+ */
+function holds(slots: readonly string[]): { name: string; at: number; len: number }[] {
+  const out: { name: string; at: number; len: number }[] = []
+  slots.forEach((name, at) => {
+    if (name || !out.length) out.push({ name, at, len: 1 })
+    else out[out.length - 1].len++
+  })
+  return out
 }

@@ -652,6 +652,43 @@ h1.page {
 .pgrid li.empty {
   color: var(--muted);
 }
+/* A bar with chords is split into one column per beat or slot of its division. */
+.pgrid li:not(.empty) {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  align-items: stretch;
+}
+.pgrid li > span {
+  min-width: 0;
+  padding: 8px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pgrid li > span + span {
+  border-left: 1px dashed color-mix(in srgb, var(--muted) 60%, transparent);
+}
+/* Ticks along the bottom at each inner slot boundary of the --k slots a chord holds through.
+   The image covers (k-1)/k of the width with a tick every 1/k, so none lands on the edges. */
+.pgrid li:not(.empty) > span {
+  --tick: calc(100% / (var(--k, 1) - 1));
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(var(--tick) - 1px),
+    color-mix(in srgb, var(--muted) 55%, transparent) calc(var(--tick) - 1px) var(--tick)
+  );
+  background-size: calc(100% - 100% / var(--k, 1)) 7px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+}
+.pgrid li.sp > span {
+  padding: 8px 4px 10px;
+}
+.pgrid li > span.hold {
+  color: var(--muted);
+  font-weight: 400;
+}
 .tabs {
   margin: 8px 0 10px;
 }

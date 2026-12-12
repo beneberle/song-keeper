@@ -4,6 +4,7 @@ import {
   activeCells,
   allowedDivs,
   barChords,
+  barSlots,
   barsText,
   divLabel,
   divName,
@@ -124,6 +125,7 @@ describe('trimBars and barsText', () => {
   it('lists the chord names of each bar, transposed, with empty bars empty', () => {
     expect(barChords(sec, '4/4', 0)).toEqual([['G'], [], ['C', 'D/F#']])
     expect(barChords(sec, '4/4', 2)).toEqual([['A'], [], ['D', 'E/Ab']])
+    expect(barSlots(sec, '4/4', 0)).toEqual([['G'], [''], ['C', 'D/F#']])
   })
 })
 

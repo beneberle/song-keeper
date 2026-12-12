@@ -111,6 +111,16 @@ export const sectionChords = (sec: Section, time: TimeSig): string[] =>
 export const barChords = (sec: Section, time: TimeSig, steps: number): string[][] =>
   trimBars(sec.bars, time).map((b) => activeCells(b, time).map((x) => chordDisplay(x.chord, steps).name))
 
+/**
+ * Each bar's shown slots (one per division unit, so a whole bar has one), holding the chord
+ * name that starts there transposed by `steps`, or '' where the previous chord holds.
+ * Trailing empty bars are dropped.
+ */
+export const barSlots = (sec: Section, time: TimeSig, steps: number): string[][] =>
+  trimBars(sec.bars, time).map((b) =>
+    usedSlots(time, b.div).map((i) => (b.cells[i] ? chordDisplay(b.cells[i], steps).name : '')),
+  )
+
 /** One-line progression, e.g. `G | Em | C D | –`, transposed by `steps`. */
 export const barsText = (sec: Section, time: TimeSig, steps: number): string =>
   barChords(sec, time, steps)
