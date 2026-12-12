@@ -122,7 +122,7 @@ Header → **Chords** (diagrams for every chord used, including those only in ly
 Title, artist, year, time signature, key and mode, tags. Per section: name, move up and down, **Copy** (deep copy inserted after, name counts up: "Verse 1" → "Verse 2", "Verse" → "Verse 2", skipping taken names), delete. A bar grid with a toolbar (division buttons, Clear, Duplicate bar, Delete bar, + Bar), a palette of diatonic chords for the song key (with Roman numerals and V7), a root and quality picker, and a free-text chord field. Lyrics are a textarea with chip buttons that insert `[Chord]` at the cursor. Auto tab pattern select and "Hand-edit tab".
 
 ### Library and Chords screens
-Song list with search (title, artist, year, tags, lyrics), tag filters, favorites and a sample song. The Chords screen has an instrument toggle, quality filter, edit-a-shape (accepts `x,3,2,0,1,0` or `x32010`), add a custom chord, "Fill missing chords" and "Reset to seeded shapes".
+Song list with search (title, artist, year, tags, lyrics), tag filters, favorites and a sample song. The Chords screen has an instrument toggle, quality filter, edit-a-shape (accepts `x,3,2,0,1,0` or `x32010`), add a custom chord and "Fill missing chords". Each chord can go back to its seeded voicings from its voicings panel.
 
 ## Migrations from the prototype data
 - A section with `progression: string[]` becomes `bars` with one `whole` bar per chord.

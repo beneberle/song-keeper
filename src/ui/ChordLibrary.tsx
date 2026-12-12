@@ -15,7 +15,6 @@ import {
   makePrimary,
   removeVoicing,
   resetChord,
-  resetToSeeded,
   setShape,
   shapeSource,
   sortKeys,
@@ -63,7 +62,6 @@ export function ChordLibrary({
   const [quality, setQuality] = useState<QualityFilter>('core')
   /** The chord whose voicings panel is open. */
   const [open, setOpen] = useState<string | null>(null)
-  const [confirmReset, setConfirmReset] = useState(false)
   const [newName, setNewName] = useState('')
   const [newFrets, setNewFrets] = useState('')
 
@@ -172,7 +170,6 @@ export function ChordLibrary({
           onChange={(v) => {
             setInst(v)
             setOpen(null)
-            setConfirmReset(false)
           }}
         />
       </div>
@@ -198,35 +195,6 @@ export function ChordLibrary({
           {edited ? ` ${edited} seeded chord${edited === 1 ? ' is' : 's are'} changed.` : ''}{' '}
           {canEdit ? "Open a chord's voicings to edit, add or reorder them." : "Open a chord's voicings to see them."}
         </p>
-        {canEdit && (
-          <>
-            <div className="row">
-              {confirmReset ? (
-                <>
-                  <button
-                    type="button"
-                    className="btn danger"
-                    onClick={() => {
-                      saveV(resetToSeeded(cv, inst))
-                      setConfirmReset(false)
-                      notify(`Reset ${edited} ${inst} chord${edited === 1 ? '' : 's'} to seeded voicings.`)
-                    }}
-                  >
-                    Yes, reset {edited} chord{edited === 1 ? '' : 's'}
-                  </button>
-                  <button type="button" className="btn" onClick={() => setConfirmReset(false)}>
-                    Keep them
-                  </button>
-                </>
-              ) : (
-                <button type="button" className="btn danger" disabled={!edited} onClick={() => setConfirmReset(true)}>
-                  Reset {inst} chords to seeded voicings
-                </button>
-              )}
-            </div>
-            <p className="small muted">Your own chords are kept when you reset.</p>
-          </>
-        )}
       </section>
 
       {canEdit && (
@@ -469,19 +437,26 @@ function VoicingPanel({
               <div className="acts">
                 <button
                   type="button"
-                  className="btn sm"
+                  className="btn sm icon"
                   aria-label={`Edit ${chordKey} voicing ${i + 1}`}
+                  title="Edit"
                   data-edit={i}
                   onClick={() => {
                     setText(formatFrets(f).replace(/ /g, ','))
                     setEditing(i)
                   }}
                 >
-                  Edit
+                  <PencilIcon />
                 </button>
                 {canRemove && (
-                  <button type="button" className="btn sm danger" aria-label={`Remove ${chordKey} voicing ${i + 1}`} onClick={() => onRemove(i)}>
-                    Remove
+                  <button
+                    type="button"
+                    className="btn sm danger icon"
+                    aria-label={`Remove ${chordKey} voicing ${i + 1}`}
+                    title="Remove"
+                    onClick={() => onRemove(i)}
+                  >
+                    <TrashIcon />
                   </button>
                 )}
                 {barreCandidates(f).length > 0 && (
@@ -537,5 +512,26 @@ function VoicingPanel({
         </form>
       )}
     </section>
+  )
+}
+
+/** Line icons for the voicing card buttons; the buttons carry the accessible names. */
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+      <path d="M13.5 6.5l4 4" />
+    </svg>
+  )
+}
+
+function TrashIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h16" />
+      <path d="M9 7V4h6v3" />
+      <path d="M6 7l1 13h10l1-13" />
+      <path d="M10 11v6M14 11v6" />
+    </svg>
   )
 }

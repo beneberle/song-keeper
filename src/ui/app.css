@@ -79,8 +79,10 @@ textarea {
   font: inherit;
   color: inherit;
 }
+/* Square corners on every button. */
 button {
   cursor: pointer;
+  border-radius: 0;
 }
 :focus-visible {
   outline: 3px solid var(--accent);
@@ -125,7 +127,7 @@ button {
   height: 40px;
   border: 1px solid var(--line);
   background: var(--panel);
-  border-radius: 9px;
+  border-radius: 0;
   color: var(--muted);
 }
 .cogbtn:hover,
@@ -251,7 +253,7 @@ main {
   border: 1px solid var(--line);
   background: var(--panel);
   padding: 8px 14px;
-  border-radius: 9px;
+  border-radius: 0;
   min-height: 40px;
   font-weight: 600;
   color: var(--ink);
@@ -303,7 +305,7 @@ input[type='search'] {
   gap: 4px;
   border: 1px solid var(--line);
   background: var(--bg);
-  border-radius: 99px;
+  border-radius: 0;
   padding: 3px 10px;
   font-size: 0.88rem;
   min-height: 30px;
@@ -334,7 +336,7 @@ button.chip[aria-checked='true'] {
 .seg2 {
   display: inline-flex;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 0;
   overflow: hidden;
 }
 .seg2 button {
@@ -358,7 +360,7 @@ button.chip[aria-checked='true'] {
   width: auto;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 0;
   padding: 8px 32px 8px 14px;
   min-height: 40px;
   font-weight: 600;
@@ -385,7 +387,7 @@ button.chip[aria-checked='true'] {
   align-items: center;
   gap: 6px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--panel);
   padding: 0 4px 0 12px;
 }
@@ -576,7 +578,7 @@ h1.page {
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 0;
 }
 .part-toggle:hover {
   color: var(--ink);
@@ -824,7 +826,7 @@ textarea {
   min-height: 52px;
   border: 1px solid var(--line);
   background: var(--panel);
-  border-radius: 7px;
+  border-radius: 0;
   padding: 2px 0;
   overflow: hidden;
 }
@@ -879,7 +881,7 @@ textarea {
   align-items: center;
   border: 1px solid var(--line);
   background: var(--bg);
-  border-radius: 9px;
+  border-radius: 0;
   padding: 4px 10px;
   min-width: 52px;
   min-height: 46px;
@@ -1008,32 +1010,64 @@ table.tabgrid input {
 .voicings h3 {
   margin: 0;
 }
-/* Always two voicings per row, each the same width. */
+/* Six voicings per row, each the same width, like the chord cards above; three on narrow screens. */
 .vgrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   margin: 10px 0;
+}
+@media (max-width: 720px) {
+  .vgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .vgrid .chordcard {
   position: relative;
   min-width: 0;
 }
+.vgrid .chordcard .cedit,
+.vgrid .chordcard .cedit input {
+  width: 100%;
+  min-width: 0;
+}
+.vgrid .dg figcaption {
+  font-size: 0.82rem;
+}
 .vgrid .acts .btn.sm {
-  min-height: 28px;
-  padding: 1px 8px;
+  min-height: 26px;
+  padding: 1px 6px;
   font-size: 0.8rem;
-  border-radius: 7px;
+  border: 0;
+  background: color-mix(in srgb, var(--ink) 8%, var(--panel));
+}
+.vgrid .acts .btn.sm:hover {
+  background: color-mix(in srgb, var(--ink) 15%, var(--panel));
+}
+.vgrid .acts .btn.sm.icon {
+  padding: 1px 5px;
+}
+.vgrid .acts .btn.sm.danger {
+  background: color-mix(in srgb, var(--danger) 12%, var(--panel));
+}
+.vgrid .acts .btn.sm.danger:hover {
+  background: color-mix(in srgb, var(--danger) 22%, var(--panel));
+}
+.vgrid .acts .btn.sm.primary {
+  background: var(--accent);
+}
+.vgrid .acts .btn.icon svg {
+  display: block;
 }
 /* Primary toggle, top right of each voicing: filled on the primary, hollow on the others. */
 .vgrid .vstar {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 34px;
-  min-height: 34px;
-  padding: 4px;
-  font-size: 1.15rem;
+  top: 0;
+  right: 0;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px;
+  font-size: 1rem;
 }
 .vgrid .vstar:disabled {
   cursor: default;
@@ -1121,7 +1155,7 @@ table.tabgrid input {
   appearance: none;
   background: none;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 0;
   padding: 2px;
   color: inherit;
   font: inherit;
