@@ -829,21 +829,22 @@ textarea {
   color: var(--muted);
   margin-bottom: 10px;
 }
+/* Bars sit edge to edge, so one bar line separates neighbours. */
 .brow {
   display: flex;
-  gap: 8px;
   margin: 0 0 8px;
 }
 .bar {
   min-width: 0;
-  border-left: 1px solid var(--line);
   border-right: 1px solid var(--line);
   background: var(--bg);
   padding: 6px;
 }
+.bar:first-child {
+  border-left: 1px solid var(--line);
+}
 .bar.on {
-  border-color: var(--accent);
-  box-shadow: -1px 0 0 var(--accent), 1px 0 0 var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent), inset -2px 0 0 var(--accent);
 }
 .bn {
   font-size: 0.72rem;

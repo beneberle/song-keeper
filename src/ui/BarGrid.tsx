@@ -4,7 +4,8 @@ import type { Cursor } from '../model/bars.ts'
 import { editorBarWidth, layoutRows } from '../model/layout.ts'
 import type { Division, Section, TimeSig } from '../model/types.ts'
 
-const BAR_GAP = 8
+/** Bars share their bar lines, so there is no gap between them. */
+const BAR_GAP = 0
 
 /**
  * The bar grid: bars wrapped into balanced rows, each showing the cells its division uses.
@@ -27,8 +28,17 @@ export function BarGrid({
   onClearCell: (c: Cursor) => void
 }) {
   const { step, compound } = TIMES[time]
-  const widths = sec.bars.map((b) => editorBarWidth(b, time))
-  const rows = layoutRows(widths, width, BAR_GAP, 4)
+  // Every bar card gets the same width, sized for the widest bar, so a short last row
+  // does not stretch its cards: rows are laid out as columns of that one width.
+  const widest = Math.max(0, ...sec.bars.map((b) => editorBarWidth(b, time)))
+  const rows = layoutRows(
+    sec.bars.map(() => widest),
+    width,
+    BAR_GAP,
+    4,
+  )
+  const cols = Math.max(1, ...rows.map((r) => r.length))
+  const barBasis = `calc((100% - ${(cols - 1) * BAR_GAP}px) / ${cols})`
   const gridRef = useRef<HTMLDivElement>(null)
   // The one cell reachable by Tab: the selected one, else the first.
   const tabCell = cursor && sec.bars[cursor.bar] ? cursor : { bar: 0, slot: 0 }
@@ -66,7 +76,7 @@ export function BarGrid({
             const on = cursor?.bar === bi
             const slots = usedSlots(time, b.div)
             return (
-              <div key={bi} className={'bar' + (on ? ' on' : '')} style={{ flex: `1 1 ${widths[bi]}px` }}>
+              <div key={bi} className={'bar' + (on ? ' on' : '')} style={{ flex: `0 0 ${barBasis}` }}>
                 <div className="bn">Bar {bi + 1}</div>
                 {b.div === 'whole' ? (
                   <div className="cells">
