@@ -239,7 +239,7 @@ export function fixtureSongs(): Song[] {
       ],
     }),
 
-    // Country with a repeat, an unknown quality kept as typed (Am7) and a dim chord.
+    // Country with a repeat, a minor seventh (Am7) and a dim chord.
     song(8, {
       id: 'fixture-two-lane-boots',
       title: 'Two-Lane Boots',
@@ -271,7 +271,8 @@ export function fixtureSongs(): Song[] {
       ],
     }),
 
-    // Untagged work in progress: no year, a chords-only section and a lyrics-only section.
+    // Untagged work in progress: no year, chords-only sections and a lyrics-only section. The seventh
+    // chords use the voicings folded in from the app (Bm7, Em7, C#m7, F#m7, Amaj7, Dmaj7, C#maj7).
     song(10, {
       id: 'fixture-untitled-sketch',
       title: 'Untitled Sketch',
@@ -279,6 +280,7 @@ export function fixtureSongs(): Song[] {
       key: 'D',
       sections: [
         section('idea', 'Idea', wholes('4/4', 'D', 'Bm', 'G', 'A'), ''),
+        section('sevenths', 'Sevenths', wholes('4/4', 'Amaj7', 'C#m7', 'F#m7', 'Dmaj7', 'Bm7', 'Em7', 'C#maj7', 'Amaj7'), ''),
         section('words', 'Words', [newBar(slotsOf('4/4'))], 'Some words without chords yet\nStill working on the second line'),
       ],
     }),
