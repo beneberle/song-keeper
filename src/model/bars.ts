@@ -131,6 +131,31 @@ export const setDivision = (bar: Bar, div: Division): Bar => ({ div, cells: bar.
 /** Snap a slot to the start of its unit under a division, e.g. after the division changes. */
 export const snapSlot = (time: TimeSig, div: Division, slot: number): number => slot - (slot % unitOf(time, div))
 
+/**
+ * Where the chord starting at slot `from` can be moved to within its bar: from one cell after the chord
+ * before it (or the bar's start) to one cell before the chord after it (or the bar's last cell).
+ * Moving it lengthens the chord before and shortens this one, or the reverse. Null when the bar is
+ * whole, the slot is hidden or empty, or the chord starts the bar (slot 0 always starts a chord).
+ */
+export function chordRange(bar: Bar, time: TimeSig, from: number): { min: number; max: number } | null {
+  if (bar.div === 'whole' || from === 0 || !bar.cells[from] || !usedSlots(time, bar.div).includes(from)) return null
+  const u = unitOf(time, bar.div)
+  const at = activeCells(bar, time).map((a) => a.at)
+  const prev = at.filter((s) => s < from).pop()
+  const next = at.find((s) => s > from)
+  return { min: prev === undefined ? 0 : prev + u, max: next === undefined ? slotsOf(time) - u : next - u }
+}
+
+/** Move the chord starting at `from` to start at `to`, if `to` is a shown cell within `chordRange`. Else the bar is unchanged. */
+export function moveChord(bar: Bar, time: TimeSig, from: number, to: number): Bar {
+  const r = chordRange(bar, time, from)
+  if (!r || to === from || to < r.min || to > r.max || !usedSlots(time, bar.div).includes(to)) return bar
+  const cells = bar.cells.slice()
+  cells[to] = cells[from]
+  cells[from] = ''
+  return { div: bar.div, cells }
+}
+
 /** Editor cursor: a bar index and a slot within it. */
 export interface Cursor {
   bar: number

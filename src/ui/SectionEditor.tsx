@@ -4,6 +4,7 @@ import {
   addBar,
   addTabColumns,
   clearCell,
+  moveChordIn,
   deleteBar,
   duplicateBar,
   removeTabColumn,
@@ -112,6 +113,10 @@ export function SectionEditor({
         width={width}
         onSelect={setCursor}
         onClearCell={(c) => edit((s) => clearCell(s, c.bar, c.slot))}
+        onMoveChord={(bar, from, to) => {
+          edit((s) => moveChordIn(s, song.time, bar, from, to))
+          setCursor({ bar, slot: to })
+        }}
       />
       <BarTools
         time={song.time}
@@ -139,7 +144,7 @@ export function SectionEditor({
           setCursor({ bar: sec.bars.length, slot: 0 })
         }}
       />
-      <p className="small muted hint">Pick a bar or slot, then a chord. Placing a chord moves on to the next beat. With the keyboard, arrow keys move between slots and Delete clears one.</p>
+      <p className="small muted hint">Pick a bar or slot, then a chord. Placing a chord moves on to the next beat, and an empty slot holds the chord before it. Drag the bar on a chord's left edge to change where it starts. With the keyboard, arrow keys move between slots, Shift with Left or Right moves the selected chord, and Delete clears one.</p>
       <ChordPicker song={song} onPick={pick} notify={notify} />
 
       <LyricsField sec={sec} song={song} onChange={(lyrics) => edit((s) => ({ ...s, lyrics }))} />
