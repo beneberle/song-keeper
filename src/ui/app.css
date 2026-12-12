@@ -7,7 +7,7 @@
   --line: #d5dcd8;
   --accent: #0f6b66;
   --accent-ink: #ffffff;
-  --chord: #b23c1c;
+  --chord: #6b4a3a;
   --warn: #8a5a00;
   --danger: #b3261e;
   --display: 'Familjen Grotesk', 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
@@ -25,7 +25,7 @@
   --line: #2c3a3c;
   --accent: #4fc1b8;
   --accent-ink: #06201e;
-  --chord: #ff9f7a;
+  --chord: #d6ae98;
   --warn: #e0b25a;
   --danger: #ff8a80;
 }
@@ -39,7 +39,7 @@
     --line: #2c3a3c;
     --accent: #4fc1b8;
     --accent-ink: #06201e;
-    --chord: #ff9f7a;
+    --chord: #d6ae98;
     --warn: #e0b25a;
     --danger: #ff8a80;
   }
@@ -523,14 +523,14 @@ h1.page {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 76px;
+  min-width: 88px;
 }
 .dg figcaption {
   font: 700 1rem var(--mono);
   color: var(--chord);
 }
 .dg svg {
-  width: 76px;
+  width: 88px;
   height: auto;
   display: block;
 }
@@ -1106,7 +1106,7 @@ table.tabgrid input {
     --ink: #000;
     --muted: #444;
     --line: #999;
-    --chord: #8a2a0c;
+    --chord: #5a3c2f;
   }
   .noprint,
   .toast,

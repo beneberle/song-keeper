@@ -6,7 +6,7 @@ const W = 78
 const X0 = 22
 const X1 = W - 10
 const Y0 = 20
-const FH = 14
+const FH = 18
 const MIN_ROWS = 4
 
 /**

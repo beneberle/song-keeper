@@ -11,8 +11,8 @@ import { SongSheet } from './SongView.tsx'
 const PAGE_WIDTH = 760
 
 /** Light colours whatever the reader's colour scheme, since the page is meant for paper. */
-const LIGHT = `:root,:root:root{color-scheme:light;--bg:#fff;--panel:#fff;--ink:#111;--muted:#555;--line:#bbb;--accent:#0f6b66;--chord:#a8330f}
-@media (prefers-color-scheme: dark){:root,:root:root{color-scheme:light;--bg:#fff;--panel:#fff;--ink:#111;--muted:#555;--line:#bbb;--accent:#0f6b66;--chord:#a8330f}}
+const LIGHT = `:root,:root:root{color-scheme:light;--bg:#fff;--panel:#fff;--ink:#111;--muted:#555;--line:#bbb;--accent:#0f6b66;--chord:#5a3c2f}
+@media (prefers-color-scheme: dark){:root,:root:root{color-scheme:light;--bg:#fff;--panel:#fff;--ink:#111;--muted:#555;--line:#bbb;--accent:#0f6b66;--chord:#5a3c2f}}
 body{margin:24px auto;max-width:${PAGE_WIDTH}px;padding:0 16px}
 .card{border:0;padding:0;margin:0}
 *{box-sizing:border-box}
