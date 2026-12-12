@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   moveCursor,
-  chordRange,
-  moveChord,
   activeCells,
   allowedDivs,
   barChords,
@@ -160,58 +158,6 @@ describe('placeChord', () => {
     const bars = [newBar(8)]
     placeChord(bars, '4/4', { bar: 0, slot: 0 }, 'G')
     expect(bars[0].cells[0]).toBe('')
-  })
-})
-
-describe('chordRange and moveChord', () => {
-  const quarter = (...cells: string[]): Bar => ({ div: 'quarter', cells: [cells[0] ?? '', '', cells[1] ?? '', '', cells[2] ?? '', '', cells[3] ?? '', ''] })
-
-  it('makes a 3/4 + 1/4 bar by moving the second chord to beat 4', () => {
-    const b = quarter('G', 'C')
-    expect(chordRange(b, '4/4', 2)).toEqual({ min: 2, max: 6 })
-    const moved = moveChord(b, '4/4', 2, 6)
-    expect(activeCells(moved, '4/4')).toEqual([
-      { at: 0, chord: 'G' },
-      { at: 6, chord: 'C' },
-    ])
-    expect(b.cells[2]).toBe('C')
-  })
-
-  it('stops one cell short of the chords on either side', () => {
-    const b = quarter('G', '', 'C', 'D')
-    expect(chordRange(b, '4/4', 4)).toEqual({ min: 2, max: 4 })
-    expect(moveChord(b, '4/4', 4, 6)).toBe(b)
-    expect(moveChord(b, '4/4', 4, 0)).toBe(b)
-    expect(moveChord(b, '4/4', 4, 2).cells.slice(0, 8)).toEqual(['G', '', 'C', '', '', '', 'D', ''])
-  })
-
-  it('snaps to the cells the division shows', () => {
-    const b = quarter('G', 'C')
-    expect(moveChord(b, '4/4', 2, 3)).toBe(b)
-    const eighth: Bar = { div: 'eighth', cells: ['G', '', 'C', '', '', '', '', ''] }
-    expect(moveChord(eighth, '4/4', 2, 7).cells).toEqual(['G', '', '', '', '', '', '', 'C'])
-  })
-
-  it('keeps the chord on beat one, and whole bars, fixed', () => {
-    expect(chordRange(quarter('G', 'C'), '4/4', 0)).toBeNull()
-    expect(chordRange({ div: 'whole', cells: ['G', '', '', '', '', '', '', ''] }, '4/4', 0)).toBeNull()
-    expect(chordRange(quarter('G', 'C'), '4/4', 4)).toBeNull()
-  })
-
-  it('lets a chord with nothing before it move back to the start of the bar', () => {
-    const b = quarter('', 'C')
-    expect(chordRange(b, '4/4', 2)).toEqual({ min: 0, max: 6 })
-    expect(moveChord(b, '4/4', 2, 0).cells[0]).toBe('C')
-  })
-
-  it('works in 6/8 by dotted quarters', () => {
-    const b: Bar = { div: 'quarter', cells: ['Em', '', '', 'C', '', ''] }
-    expect(chordRange(b, '6/8', 3)).toEqual({ min: 3, max: 3 })
-  })
-
-  it('keeps hidden cells', () => {
-    const b: Bar = { div: 'quarter', cells: ['G', 'x', 'C', '', '', 'y', '', ''] }
-    expect(moveChord(b, '4/4', 2, 4).cells).toEqual(['G', 'x', '', '', 'C', 'y', '', ''])
   })
 })
 

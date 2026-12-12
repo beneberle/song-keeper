@@ -1,7 +1,7 @@
-import { moveChord, newBar, setDivision, slotsOf, snapSlot } from './bars.ts'
+import { newBar, setDivision, slotsOf, snapSlot } from './bars.ts'
 import { deleteSectionKeepingRepeats } from './repeats.ts'
 import { duplicateSectionAt, newSection, uid } from './songs.ts'
-import type { Bar, Division, Instrument, Section, Song, TimeSig } from './types.ts'
+import type { Bar, Division, Instrument, Section, Song } from './types.ts'
 
 /** Pure editing operations used by the song editor. Each returns new objects. */
 
@@ -46,14 +46,6 @@ export function clearCell(sec: Section, bar: number, slot: number): Section {
     sec,
     sec.bars.map((b, i) => (i === bar ? { div: b.div, cells: b.cells.map((c, j) => (j === slot ? '' : c)) } : b)),
   )
-}
-
-/** Move where a chord starts within its bar (see `moveChord`). */
-export function moveChordIn(sec: Section, time: TimeSig, bar: number, from: number, to: number): Section {
-  const b = sec.bars[bar]
-  if (!b) return sec
-  const moved = moveChord(b, time, from, to)
-  return moved === b ? sec : withBars(sec, sec.bars.map((x, i) => (i === bar ? moved : x)))
 }
 
 /** Insert a copy of a bar after it. */

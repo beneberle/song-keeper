@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
-import { allowedDivs, chordRange, divLabel, divName, moveCursor, TIMES, unitOf, usedSlots, visibleSlots } from '../model/bars.ts'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { allowedDivs, divLabel, divName, moveCursor, TIMES, usedSlots, visibleSlots } from '../model/bars.ts'
 import type { Cursor } from '../model/bars.ts'
 import { editorBarWidth, layoutRows } from '../model/layout.ts'
 import type { Division, Section, TimeSig } from '../model/types.ts'
@@ -9,8 +9,7 @@ const BAR_GAP = 8
 /**
  * The bar grid: bars wrapped into balanced rows, each showing the cells its division uses.
  * The grid is one Tab stop; arrow keys, Home and End move between cells, and Delete or
- * Backspace clears the selected one. In a divided bar, the left edge of each chord after the first
- * is a handle: drag it to change where that chord starts (Shift+Left and Shift+Right do the same).
+ * Backspace clears the selected one.
  */
 export function BarGrid({
   time,
@@ -19,7 +18,6 @@ export function BarGrid({
   width,
   onSelect,
   onClearCell,
-  onMoveChord,
 }: {
   time: TimeSig
   sec: Section
@@ -27,8 +25,6 @@ export function BarGrid({
   width: number
   onSelect: (c: Cursor) => void
   onClearCell: (c: Cursor) => void
-  /** Move the chord starting at `from` in bar `bar` to start at `to`. */
-  onMoveChord: (bar: number, from: number, to: number) => void
 }) {
   const { step, compound } = TIMES[time]
   const widths = sec.bars.map((b) => editorBarWidth(b, time))
@@ -46,56 +42,8 @@ export function BarGrid({
     if (el && el !== document.activeElement) el.focus()
   }, [cursor])
 
-  // Dragging a chord edge. The window gets the pointer events, since the handle moves with the chord.
-  const latest = useRef({ sec, onMoveChord })
-  latest.current = { sec, onMoveChord }
-  const [dragging, setDragging] = useState<number | null>(null)
-  const startDrag = (e: ReactPointerEvent<HTMLSpanElement>, bar: number, slot: number) => {
-    if (e.button !== 0) return
-    e.preventDefault()
-    e.stopPropagation()
-    const at = { slot }
-    setDragging(bar)
-    onSelect({ bar, slot })
-    const move = (ev: PointerEvent) => {
-      const b = latest.current.sec.bars[bar]
-      const r = b && chordRange(b, time, at.slot)
-      if (!r) return
-      let best = at.slot
-      let dist = Infinity
-      for (const s of usedSlots(time, b.div)) {
-        if (s < r.min || s > r.max) continue
-        const el = gridRef.current?.querySelector(`[data-cell="${bar}-${s}"]`)
-        if (!el) continue
-        const d = Math.abs(el.getBoundingClientRect().left - ev.clientX)
-        if (d < dist) [best, dist] = [s, d]
-      }
-      if (best !== at.slot) {
-        latest.current.onMoveChord(bar, at.slot, best)
-        at.slot = best
-      }
-    }
-    const end = () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', end)
-      window.removeEventListener('pointercancel', end)
-      setDragging(null)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', end)
-    window.addEventListener('pointercancel', end)
-  }
-
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, here: Cursor) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return
-    if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-      e.preventDefault()
-      const b = sec.bars[here.bar]
-      const r = b && chordRange(b, time, here.slot)
-      const to = here.slot + (e.key === 'ArrowLeft' ? -1 : 1) * unitOf(time, b.div)
-      if (r && to >= r.min && to <= r.max) onMoveChord(here.bar, here.slot, to)
-      return
-    }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
       onSelect(here)
@@ -110,12 +58,7 @@ export function BarGrid({
   }
 
   return (
-    <div
-      className="bargrid"
-      ref={gridRef}
-      role="group"
-      aria-label="Bars. Arrow keys move between beats, Delete clears one, Shift with Left or Right moves where a chord starts."
-    >
+    <div className="bargrid" ref={gridRef} role="group" aria-label="Bars. Arrow keys move between beats, Delete clears one.">
       {rows.map((r) => (
         <div className="brow" key={r[0]}>
           {r.map((bi) => {
@@ -123,7 +66,7 @@ export function BarGrid({
             const on = cursor?.bar === bi
             const slots = usedSlots(time, b.div)
             return (
-              <div key={bi} className={'bar' + (on ? ' on' : '') + (dragging === bi ? ' dragging' : '')} style={{ flex: `1 1 ${widths[bi]}px` }}>
+              <div key={bi} className={'bar' + (on ? ' on' : '')} style={{ flex: `1 1 ${widths[bi]}px` }}>
                 <div className="bn">Bar {bi + 1}</div>
                 {b.div === 'whole' ? (
                   <div className="cells">
@@ -147,19 +90,9 @@ export function BarGrid({
                       const label = compound ? String(i + 1) : i % 2 === 0 ? String(i / 2 + 1) : '&'
                       const c = b.cells[i]
                       const sel = on && cursor?.slot === i
-                      const range = chordRange(b, time, i)
-                      const movable = !!range && range.min < range.max
                       return (
-                        <div key={i} className="slotw">
-                          {movable && (
-                            <span
-                              className="edge"
-                              aria-hidden="true"
-                              title={`Drag to change where ${c} starts`}
-                              onPointerDown={(e) => startDrag(e, bi, i)}
-                            />
-                          )}
                         <button
+                          key={i}
                           type="button"
                           className={'cell' + (i % step === 0 ? ' q' : '') + (sel ? ' on' : '') + (c ? '' : ' hold')}
                           aria-label={`Bar ${bi + 1}, beat ${label}${c ? ': ' + c : ''}`}
@@ -172,7 +105,6 @@ export function BarGrid({
                           <small>{label}</small>
                           <b>{c || '·'}</b>
                         </button>
-                        </div>
                       )
                     })}
                   </div>

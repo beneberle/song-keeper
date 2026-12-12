@@ -102,7 +102,6 @@ The prototype's `OPEN`, `BARRE_E`, `BARRE_A` and `bestVoicing` hold the exact ta
 - Division decides which slots are used. A chord holds until the next chord. `whole` = slot 0 only. `half` = every 4 slots (4/4 only). `quarter` = every beat (a dotted quarter in 6/8). `eighth` = every slot.
 - Cells hidden by the current division are kept but ignored, so switching back restores them. Changing time signature pads cells but never truncates them. A division not allowed for the new time falls back to `eighth`.
 - A 3/4 bar split into six slots is eighth notes. Do not label it "6th notes". Show the slot count as a hint.
-- Editor chord edges: in a divided bar, the left edge of each chord that can move is a drag handle (Shift+Left/Right on the keyboard). Moving it changes where that chord starts, lengthening the chord before it and shortening this one, snapped to the cells the division shows and kept at least one cell from the chords on either side. The chord on slot 0 stays put (`chordRange`, `moveChord` in `model/bars.ts`).
 - Editor placement: choosing a chord fills the selected slot and advances by `max(unit, beat)` slots, then to the next bar, appending an empty bar if needed. Trailing empty bars are ignored in the song view and in exports.
 
 ### Tab generation (per bar, one column per slot)

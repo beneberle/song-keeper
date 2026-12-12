@@ -818,42 +818,6 @@ textarea {
   display: flex;
   gap: 3px;
 }
-.slotw {
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-}
-/* Drag handle on a chord's left edge, centered in the gap before its cell. */
-.edge {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  bottom: 0;
-  left: -7px;
-  width: 11px;
-  cursor: col-resize;
-  touch-action: none;
-}
-.edge::after {
-  content: '';
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 4px;
-  width: 3px;
-  background: var(--muted);
-  opacity: 0.55;
-}
-.edge:hover::after,
-.bar.dragging .edge::after {
-  background: var(--accent);
-  opacity: 1;
-}
-.bar.dragging {
-  cursor: col-resize;
-  user-select: none;
-}
 .cell {
   flex: 1 1 0;
   min-width: 0;
