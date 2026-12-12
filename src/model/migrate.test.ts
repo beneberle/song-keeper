@@ -92,6 +92,7 @@ describe('changeTime', () => {
     const pat = (pattern: unknown) => migrateSong({ id: 'a', sections: [{ id: 'v', pattern }] }).sections[0].pattern
     expect(pat('boom-chuck')).toBe('boom-chuck')
     expect(pat('strum')).toBe('strum')
+    expect(pat('kurt-vile-picker')).toBe('kurt-vile-picker')
     expect(pat('polka')).toBe('arpeggio')
   })
 })

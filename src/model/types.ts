@@ -9,9 +9,12 @@ export type { Barre, BarreOverrides } from '../theory/barres.ts'
 
 export type TimeSig = '4/4' | '3/4' | '2/4' | '6/8'
 export type Division = 'whole' | 'half' | 'quarter' | 'eighth'
-/** Auto tab pattern. 'boom-chuck': bass note on beat one, chord on the high strings on the other beats. */
-export type Pattern = 'arpeggio' | 'strum' | 'boom-chuck'
-export const PATTERNS: readonly Pattern[] = ['arpeggio', 'strum', 'boom-chuck']
+/**
+ * Auto tab pattern. 'boom-chuck': bass note on beat one, chord on the high strings on the other beats.
+ * 'kurt-vile-picker': fingerpicked, thumb on the bass on beats one and three, fingers on the top strings.
+ */
+export type Pattern = 'arpeggio' | 'strum' | 'boom-chuck' | 'kurt-vile-picker'
+export const PATTERNS: readonly Pattern[] = ['arpeggio', 'strum', 'boom-chuck', 'kurt-vile-picker']
 
 /** One chosen shape per chord-library key, per instrument. */
 export type SongVoicings = Record<Instrument, Record<string, number[]>>

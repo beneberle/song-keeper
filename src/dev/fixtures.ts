@@ -129,7 +129,8 @@ export function fixtureSongs(): Song[] {
       ],
     }),
 
-    // Bluegrass with half-note bars, a hand-edited guitar tab and a boom-chuck chorus.
+    // Bluegrass with half-note bars, a boom-chuck chorus and a hand-edited guitar intro, the fingerpicking
+    // the Kurt Vile Picker pattern was taken from (its D bar plays the high E open; the pattern plays the shape).
     song(4, {
       id: 'fixture-blue-ridge-ramble',
       title: 'Blue Ridge Ramble',
@@ -142,21 +143,45 @@ export function fixtureSongs(): Song[] {
         section(
           'intro',
           'Intro',
-          [bar('4/4', 'whole', 'G')],
+          wholes('4/4', 'G', 'G', 'C', 'D'),
           '',
           {
-            pattern: 'strum',
+            pattern: 'kurt-vile-picker',
             tab: {
               guitar: {
                 cols: [
                   ['', '', '', '', '', '3'],
-                  ['', '', '', '0', '', ''],
-                  ['', '', '', '', '2', ''],
-                  ['', '', '', '0', '', ''],
+                  ['', '', '', '', '', ''],
                   ['', '', '0', '', '', ''],
+                  ['', '', '', '', '', ''],
+                  ['', '', '', '', '', '3'],
+                  ['3', '', '', '', '', ''],
+                  ['', '', '0', '', '', ''],
+                  ['', '0', '', '', '', ''],
+                  ['', '', '', '', '', '3'],
+                  ['', '', '', '', '', ''],
+                  ['', '', '0', '', '', ''],
+                  ['', '', '', '', '', ''],
+                  ['', '', '', '', '', '3'],
+                  ['3', '', '', '', '', ''],
+                  ['', '', '0', '', '', ''],
+                  ['', '0', '', '', '', ''],
+                  ['', '', '', '', '3', ''],
+                  ['', '', '', '', '', ''],
+                  ['', '', '0', '', '', ''],
+                  ['', '', '', '', '', ''],
+                  ['', '', '', '', '3', ''],
+                  ['0', '', '', '', '', ''],
+                  ['', '', '0', '', '', ''],
+                  ['', '1', '', '', '', ''],
                   ['', '', '', '0', '', ''],
-                  ['', '', '', '', '2', ''],
+                  ['', '', '', '', '', ''],
+                  ['', '', '2', '', '', ''],
+                  ['', '', '', '', '', ''],
                   ['', '', '', '0', '', ''],
+                  ['0', '', '', '', '', ''],
+                  ['', '', '2', '', '', ''],
+                  ['', '3', '', '', '', ''],
                 ],
               },
               ukulele: null,

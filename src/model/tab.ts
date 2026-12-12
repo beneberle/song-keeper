@@ -12,7 +12,7 @@ export type ShapeLookup = (key: string, name: string) => Shape | null
  * Arpeggio: one string from [0, m−3, m−2, m−1, m−2, m−3, m−2, m−1] over the m sounding strings, clamped.
  * Strum: every sounding string on each beat (every `step` slots).
  */
-export function playAt(shape: Shape, k: number, pattern: Exclude<Pattern, 'boom-chuck'>, step: number): number[] {
+export function playAt(shape: Shape, k: number, pattern: 'arpeggio' | 'strum', step: number): number[] {
   const sounding = shape.flatMap((f, i) => (f >= 0 ? [i] : []))
   if (!sounding.length) return []
   if (pattern === 'strum') return k % step === 0 ? sounding : []
@@ -34,10 +34,8 @@ const GUITAR_CHUCK = [3, 4, 5]
  */
 export function boomChuckAt(shape: Shape, inst: Instrument, bass: number | null, slot: number, step: number): number[] {
   if (slot % step !== 0) return []
-  const pitch = (i: number) => OPEN_PITCH[inst][i] + shape[i]
-  const sounding = shape.flatMap((f, i) => (f >= 0 ? [i] : [])).sort((a, b) => pitch(a) - pitch(b))
-  if (!sounding.length) return []
-  const boom = sounding.find((i) => bass !== null && pitch(i) % 12 === bass) ?? sounding[0]
+  const { sounding, boom } = bassString(shape, inst, bass)
+  if (boom === null) return []
   if (slot === 0) return [boom]
   const chuck =
     inst === 'guitar'
@@ -45,6 +43,41 @@ export function boomChuckAt(shape: Shape, inst: Instrument, bass: number | null,
       : sounding.filter((i) => i !== boom)
   const strings = chuck.length ? chuck : sounding.slice(-3)
   return strings.slice().sort((a, b) => a - b)
+}
+
+/**
+ * The sounding strings ordered by pitch, lowest first, and the bass string: the lowest-sounding string
+ * that plays `bass` (a pitch class), else the lowest-sounding string. `boom` is null when nothing sounds.
+ */
+function bassString(shape: Shape, inst: Instrument, bass: number | null): { sounding: number[]; boom: number | null } {
+  const pitch = (i: number) => OPEN_PITCH[inst][i] + shape[i]
+  const sounding = shape.flatMap((f, i) => (f >= 0 ? [i] : [])).sort((a, b) => pitch(a) - pitch(b))
+  if (!sounding.length) return { sounding, boom: null }
+  return { sounding, boom: sounding.find((i) => bass !== null && pitch(i) % 12 === bass) ?? sounding[0] }
+}
+
+/**
+ * Kurt Vile Picker roles by bar slot, repeating every 8 slots: 'b' the bass string (thumb), 0, 1 and 2
+ * the low, middle and high of the top three strings (fingers; G, B and high E on guitar), '' silent.
+ */
+const PICKER: readonly ('b' | 0 | 1 | 2 | '')[] = ['b', '', 0, '', 'b', 2, 0, 1]
+
+/**
+ * Indices of the strings (lowest first) played at `slot` of a bar in the Kurt Vile Picker pattern,
+ * taken from a hand-edited fingerpicking tab: in a 4/4 bar, bass, rest, G, rest, bass, high E, G, B.
+ * The bass string is chosen as in boom chuck, and the slot a chord starts on always plays its bass.
+ * The finger strings are the top three sounding strings other than the bass string, by string order
+ * (on a re-entrant ukulele that can include the G string); with fewer than three, the roles share them.
+ */
+export function kurtVilePickerAt(shape: Shape, inst: Instrument, bass: number | null, slot: number, chordStart: number): number[] {
+  const { boom } = bassString(shape, inst, bass)
+  if (boom === null) return []
+  const role = slot === chordStart ? 'b' : PICKER[slot % PICKER.length]
+  if (role === '') return []
+  if (role === 'b') return [boom]
+  const fingers = shape.flatMap((f, i) => (f >= 0 && i !== boom ? [i] : [])).slice(-3)
+  if (!fingers.length) return []
+  return [fingers[Math.max(0, Math.min(fingers.length - 1, fingers.length - 3 + role))]]
 }
 
 export interface TabBlock {
@@ -87,7 +120,12 @@ export function barTab(
     }
     if (cur?.shape) {
       const shape = cur.shape
-      const play = pattern === 'boom-chuck' ? boomChuckAt(shape, inst, cur.bass, i, step) : playAt(shape, i - cur.start, pattern, step)
+      const play =
+        pattern === 'boom-chuck'
+          ? boomChuckAt(shape, inst, cur.bass, i, step)
+          : pattern === 'kurt-vile-picker'
+            ? kurtVilePickerAt(shape, inst, cur.bass, i, cur.start)
+            : playAt(shape, i - cur.start, pattern, step)
       for (const si of play) cols[i][ns - 1 - si] = String(shape[si])
     }
   }

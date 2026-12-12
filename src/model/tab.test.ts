@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededLibrary } from '../theory/seeder.ts'
 import { LABELS, type Instrument } from '../theory/tuning.ts'
 import { newBar } from './bars.ts'
-import { barTab, boomChuckAt, initialHandTab, namesLine, playAt, sectionTab, tabLines, type ShapeLookup } from './tab.ts'
+import { barTab, boomChuckAt, initialHandTab, kurtVilePickerAt, namesLine, playAt, sectionTab, tabLines, type ShapeLookup } from './tab.ts'
 import type { Bar, Section } from './types.ts'
 
 const lib = seededLibrary()
@@ -148,6 +148,82 @@ describe('boom-chuck', () => {
     // C = 0 0 0 3: the C string is the lowest note (the G string is high).
     expect(boomChuckAt([0, 0, 0, 3], 'ukulele', 0, 0, 2)).toEqual([1])
     expect(boomChuckAt([0, 0, 0, 3], 'ukulele', 0, 2, 2)).toEqual([0, 2, 3])
+  })
+})
+
+describe('Kurt Vile Picker', () => {
+  const shapes: Record<string, number[]> = {
+    G: [3, 2, 0, 0, 0, 3],
+    C: [-1, 3, 2, 0, 1, 0],
+    D: [-1, -1, 0, 2, 3, 2],
+    'G/B': [-1, 2, 0, 0, 3, 3],
+  }
+  const fixed: ShapeLookup = (_, name) => shapes[name] ?? null
+  const lines = (bar: Bar, time: '4/4' | '3/4' = '4/4') =>
+    tabLines(barTab(bar, time, 'kurt-vile-picker', 0, 'guitar', fixed).cols, LABELS.guitar)
+
+  // The hand-edited Blue Ridge Ramble intro the pattern was taken from: bass, rest, G, rest, bass, high E, G, B.
+  it('reproduces the hand-edited G and C bars', () => {
+    expect(lines(whole('G'))).toEqual([
+      'e|----------------3-------|',
+      'B|----------------------0-|',
+      'G|-------0-----------0----|',
+      'D|------------------------|',
+      'A|------------------------|',
+      'E|-3-----------3----------|',
+    ])
+    expect(lines(whole('C'))).toEqual([
+      'e|----------------0-------|',
+      'B|----------------------1-|',
+      'G|-------0-----------0----|',
+      'D|------------------------|',
+      'A|-3-----------3----------|',
+      'E|------------------------|',
+    ])
+  })
+
+  it('picks the chord shape on D, where the hand-edited bar played the high E open', () => {
+    expect(lines(whole('D'))).toEqual([
+      'e|----------------2-------|',
+      'B|----------------------3-|',
+      'G|-------2-----------2----|',
+      'D|-0-----------0----------|',
+      'A|------------------------|',
+      'E|------------------------|',
+    ])
+  })
+
+  it('plays a slash bass, and the bass on the slot a chord starts on', () => {
+    expect(kurtVilePickerAt(shapes['G/B'], 'guitar', 11, 0, 0)).toEqual([1])
+    const half: Bar = { div: 'half', cells: ['G', '', '', '', 'C', '', '', ''] }
+    expect(barTab(half, '4/4', 'kurt-vile-picker', 0, 'guitar', fixed).cols[4]).toEqual(['', '', '', '', '3', ''])
+    const quarter: Bar = { div: 'quarter', cells: ['G', '', 'C', '', '', '', '', ''] }
+    const cols = barTab(quarter, '4/4', 'kurt-vile-picker', 0, 'guitar', fixed).cols
+    expect(cols[2]).toEqual(['', '', '', '', '3', ''])
+    expect(cols[5]).toEqual(['0', '', '', '', '', ''])
+  })
+
+  it('follows the bar slots in 3/4', () => {
+    expect(lines(whole('G', 6), '3/4')).toEqual([
+      'e|----------------3-|',
+      'B|------------------|',
+      'G|-------0----------|',
+      'D|------------------|',
+      'A|------------------|',
+      'E|-3-----------3----|',
+    ])
+  })
+
+  it('on ukulele uses the strings other than the bass for the fingers', () => {
+    // C = 0 0 0 3: the C string is the bass; the fingers are G, E and A.
+    expect(kurtVilePickerAt([0, 0, 0, 3], 'ukulele', 0, 0, 0)).toEqual([1])
+    expect(kurtVilePickerAt([0, 0, 0, 3], 'ukulele', 0, 2, 0)).toEqual([0])
+    expect(kurtVilePickerAt([0, 0, 0, 3], 'ukulele', 0, 5, 0)).toEqual([3])
+    expect(kurtVilePickerAt([0, 0, 0, 3], 'ukulele', 0, 7, 0)).toEqual([2])
+  })
+
+  it('is silent when nothing sounds', () => {
+    expect(kurtVilePickerAt([-1, -1, -1, -1, -1, -1], 'guitar', 7, 0, 0)).toEqual([])
   })
 })
 

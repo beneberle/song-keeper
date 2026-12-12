@@ -70,7 +70,7 @@ interface Section {
   name: string;
   bars: Bar[];
   lyrics: string;          // ChordPro-style: "[G]word [Em]word"
-  pattern: 'arpeggio' | 'strum' | 'boom-chuck';
+  pattern: 'arpeggio' | 'strum' | 'boom-chuck' | 'kurt-vile-picker';
   tab: { guitar: Cols | null; ukulele: Cols | null }; // null = auto
 }
 interface Bar { div: Division; cells: string[]; }  // cells.length >= slotsOf(time); chord names as written (concert key)
@@ -109,6 +109,7 @@ The prototype's `OPEN`, `BARRE_E`, `BARRE_A` and `bestVoicing` hold the exact ta
 - Arpeggio: sounding strings S low to high, `m = |S|`; sequence `[0, m−3, m−2, m−1, m−2, m−3, m−2, m−1]` indexed by `k mod 8` and clamped. It restarts at each chord.
 - Strum: all sounding strings when `k mod step == 0`, where step is 2, or 3 in 6/8.
 - Boom chuck: on beat one of the bar (slot 0), the boom: the lowest-sounding string that plays the chord's bass (slash bass, else root), else the lowest-sounding string. On every other beat (slot `mod step == 0`), the chuck: on guitar the sounding strings among G, B and high E (the top three sounding strings if none of those sound), on ukulele every sounding string but the boom string. Off-beat slots are silent. A chord starting mid-bar gets only chucks.
+- Kurt Vile Picker (fingerpicking, taken from a hand-edited tab): by bar slot, repeating every 8, `[bass, -, f0, -, bass, f2, f0, f1]`, where bass is the boom-chuck bass string and f0, f1, f2 are the low, middle and high of the top three sounding strings other than the bass string (G, B and high E on guitar; with fewer, the roles share them). The slot a chord starts on always plays its bass.
 - Cell text is `-` plus the fret, padded to width 3. Chord names are printed above, aligned to the fret column of the slot they start on, truncated before the next name.
 - Hand-edited tab is stored per section and instrument, is grouped into bars of `slots` columns for display, and ignores transpose and capo.
 

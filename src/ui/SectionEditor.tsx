@@ -355,6 +355,7 @@ function TabField({
           <option value="arpeggio">Arpeggio (every 8th)</option>
           <option value="strum">Strum (every beat)</option>
           <option value="boom-chuck">Boom chuck (bass on 1, chord after)</option>
+          <option value="kurt-vile-picker">Kurt Vile Picker (thumb bass, fingers on the top strings)</option>
         </select>
         <span className="spacer" />
         {custom ? (
