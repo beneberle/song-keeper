@@ -128,7 +128,7 @@ export function BarGrid({
   )
 }
 
-/** Division buttons and bar actions for the selected bar. */
+/** Division buttons and bar actions for the selected bar; nothing until a bar is selected. */
 export function BarTools({
   time,
   sec,
@@ -137,7 +137,6 @@ export function BarTools({
   onClear,
   onDuplicate,
   onDelete,
-  onAdd,
 }: {
   time: TimeSig
   sec: Section
@@ -146,50 +145,32 @@ export function BarTools({
   onClear: () => void
   onDuplicate: () => void
   onDelete: () => void
-  onAdd: () => void
 }) {
   const bar = cursor ? sec.bars[cursor.bar] : undefined
-  const info = bar
-    ? `Bar ${cursor!.bar + 1} · ${divName(time, bar.div)}` + (bar.div === 'whole' ? '' : ` (${visibleSlots(time, bar.div)} slots)`)
-    : 'Select a bar'
-  const off = !bar
+  if (!cursor || !bar) return null
+  const info = `Bar ${cursor.bar + 1} · ${divName(time, bar.div)}` + (bar.div === 'whole' ? '' : ` (${visibleSlots(time, bar.div)} slots)`)
   return (
-    <>
-      <div className="row bartools">
-        <span className="small muted" aria-live="polite">
-          {info}
-        </span>
+    <div className="row bartools" role="group" aria-label={`Bar ${cursor.bar + 1}`}>
+      <span className="small" aria-live="polite">
+        {info}
+      </span>
+      <div className="seg2" role="group" aria-label="Divide bar by">
+        {allowedDivs(time).map((d) => (
+          <button key={d} type="button" title={divName(time, d)} aria-pressed={bar.div === d} onClick={() => onDivision(d)}>
+            {divLabel(time, d)}
+          </button>
+        ))}
       </div>
-      <div className="row bartools">
-        <div className="seg2" role="group" aria-label="Divide bar by">
-          {allowedDivs(time).map((d) => (
-            <button
-              key={d}
-              type="button"
-              title={divName(time, d)}
-              aria-pressed={!!bar && bar.div === d}
-              disabled={off}
-              onClick={() => onDivision(d)}
-            >
-              {divLabel(time, d)}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn sm" disabled={off} onClick={onClear}>
-          Clear
-        </button>
-        <button type="button" className="btn sm" disabled={off} onClick={onDuplicate}>
-          Duplicate bar
-        </button>
-        <button type="button" className="btn sm" disabled={off} onClick={onDelete}>
-          Delete bar
-        </button>
-        <span className="spacer" />
-        <button type="button" className="btn sm" onClick={onAdd}>
-          + Bar
-        </button>
-      </div>
-    </>
+      <span className="spacer" />
+      <button type="button" className="btn sm ghost" onClick={onClear}>
+        Clear
+      </button>
+      <button type="button" className="btn sm ghost" onClick={onDuplicate}>
+        Duplicate
+      </button>
+      <button type="button" className="btn sm ghost danger" onClick={onDelete}>
+        Delete bar
+      </button>
+    </div>
   )
 }
-
