@@ -34,7 +34,14 @@ nothing needs to be written to the database.
 
 4. Check the shapes. `npm test` fails if any seeded voicing sounds a note outside the chord or misses
    the root. If a test fails, show the owner the shape and ask; do not edit their shape to make it
-   pass. Also name the notes of each new primary for the owner.
+   pass. Also name the notes of each new primary for the owner. Compute them, never work them out by
+   head (an open D string read as E once turned a correct Em7 into a "missing 7th"):
+
+   ```bash
+   node --experimental-strip-types --input-type=module -e "
+   const {TUNING}=await import('$PWD/src/theory/tuning.ts');const {ROOTS}=await import('$PWD/src/theory/chords.ts');
+   for (const s of ['0 2 0 0 0 0']) console.log(s, s.split(' ').map((f,i)=>f==='x'?'-':ROOTS[(TUNING.guitar[i]+Number(f))%12]).join(' '))"
+   ```
 
 5. Run `npm test` and `npm run build`, review `git diff src/theory/voicings.ts` (one line per chord
    changed), and commit with a message naming the chords, for example
