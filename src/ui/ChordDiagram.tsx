@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { barresFor, type Barre } from '../theory/barres.ts'
 import type { Shape } from '../theory/tuning.ts'
 import { useBarreOverrides } from './barreContext.ts'
@@ -8,6 +9,8 @@ const X1 = W - 10
 const Y0 = 20
 const FH = 18
 const MIN_ROWS = 4
+/** How far right of the drawing's middle the grid's middle sits, as a share of the width (the left margin holds fret numbers). */
+const GRID_SHIFT = (X0 + X1) / 2 / W - 0.5
 
 /**
  * A chord box: strings left to right from the lowest, at least 4 frets, open and muted marks above
@@ -37,7 +40,7 @@ export function ChordDiagram({ name, shape, barres }: { name: string; shape: Sha
   const label = shape.map((f) => (f < 0 ? 'x' : f)).join(' ')
   const barreText = bars.map((b) => `, barre at fret ${b.fret}`).join('')
   return (
-    <figure className="dg">
+    <figure className="dg" style={{ '--dg-shift': GRID_SHIFT } as CSSProperties}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${name}: ${label}${barreText}`}>
         {Array.from({ length: rows + 1 }, (_, i) => (
           <line key={'f' + i} className={i === 0 && base === 1 ? 'nut' : 'ln'} x1={X0} x2={X1} y1={Y0 + i * FH} y2={Y0 + i * FH} />

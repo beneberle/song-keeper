@@ -519,18 +519,21 @@ h1.page {
   margin: 14px 0 6px;
 }
 .dg {
+  --dg-w: 88px;
   margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 88px;
+  min-width: var(--dg-w);
 }
 .dg figcaption {
   font: 700 1rem var(--mono);
   color: var(--chord);
+  /* Center the name under the grid, not the whole drawing. */
+  transform: translateX(calc(var(--dg-shift, 0) * var(--dg-w)));
 }
 .dg svg {
-  width: 88px;
+  width: var(--dg-w);
   height: auto;
   display: block;
 }
