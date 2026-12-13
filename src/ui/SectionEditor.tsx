@@ -27,7 +27,7 @@ export interface SectionActions {
   /** Change this section, applied to its latest state. */
   edit: (fn: (sec: Section) => Section) => void
   copy: () => void
-  /** Add a repeat of this section below it. */
+  /** Add a repeat of this section as the last section. */
   repeat: () => void
   /** For a repeat: make it an ordinary section with its own copy of the content. */
   unlink: () => void
@@ -103,14 +103,18 @@ export function SectionEditor({
 
   const menu = (
     <Menu
+      icon
       label={`Actions for ${name}`}
       items={[
-        { label: sec.repeatOf ? 'Add another repeat below' : 'Copy below', onSelect: actions.copy },
-        ...(sec.repeatOf ? [] : [{ label: 'Repeat below', title: 'A repeat plays this section and follows its changes', onSelect: actions.repeat }]),
-        { label: 'Move up', disabled: index === 0, onSelect: () => actions.move(-1) },
-        { label: 'Move down', disabled: index === song.sections.length - 1, onSelect: () => actions.move(1) },
+        { label: sec.repeatOf ? 'Add another repeat' : 'Copy', icon: 'copy', onSelect: actions.copy },
+        ...(sec.repeatOf
+          ? []
+          : [{ label: 'Repeat', icon: 'repeat' as const, title: 'A repeat plays this section and follows its changes', onSelect: actions.repeat }]),
+        { label: 'Move up', icon: 'up', disabled: index === 0, onSelect: () => actions.move(-1) },
+        { label: 'Move down', icon: 'down', disabled: index === song.sections.length - 1, onSelect: () => actions.move(1) },
         {
           label: 'Delete section',
+          icon: 'trash',
           danger: true,
           disabled: song.sections.length <= 1,
           title: song.sections.length <= 1 ? 'A song needs at least one section' : undefined,
@@ -179,34 +183,6 @@ export function SectionEditor({
 
       {open && !sec.repeatOf && (
         <div className="secbody" id={bodyId}>
-          <div className="row barshead">
-            <span className="f inline">
-              Bars · {song.time}
-            </span>
-            <span className="spacer" />
-            <button
-              type="button"
-              className="btn sm ghost"
-              onClick={() => {
-                edit((s) => addBar(s, n))
-                setCursor({ bar: sec.bars.length, slot: 0 })
-              }}
-            >
-              + Bar
-            </button>
-            <button
-              type="button"
-              className="btn sm ghost"
-              title="Add four empty bars"
-              onClick={() => {
-                const at = Math.ceil(sec.bars.length / PHRASE) * PHRASE
-                edit((s) => addPhrase(s, n))
-                setCursor({ bar: at, slot: 0 })
-              }}
-            >
-              + Phrase
-            </button>
-          </div>
           <BarGrid
             time={song.time}
             sec={sec}
@@ -239,6 +215,29 @@ export function SectionEditor({
               setCursor(null)
             }}
           />
+          <div className="row adds">
+            <button
+              type="button"
+              className="btn add"
+              onClick={() => {
+                const at = Math.ceil(sec.bars.length / PHRASE) * PHRASE
+                edit((s) => addPhrase(s, n))
+                setCursor({ bar: at, slot: 0 })
+              }}
+            >
+              + Add phrase
+            </button>
+            <button
+              type="button"
+              className="btn add"
+              onClick={() => {
+                edit((s) => addBar(s, n))
+                setCursor({ bar: sec.bars.length, slot: 0 })
+              }}
+            >
+              + Add bar
+            </button>
+          </div>
 
           <LyricsField
             sec={sec}

@@ -93,7 +93,7 @@ export function SongEditor({
           ‹ Done
         </a>
         <div className="spacer" />
-        <Menu label="Song actions" items={[{ label: 'Delete song…', danger: true, onSelect: () => setConfirmDelete(true) }]} />
+        <Menu icon label="Song actions" items={[{ label: 'Delete song…', danger: true, onSelect: () => setConfirmDelete(true) }]} />
       </div>
       {confirmDelete && (
         <div className="row confirm" role="alert">
@@ -254,7 +254,7 @@ export function SongEditor({
       </div>
 
       <div className="row addsec">
-        <button type="button" className="btn" aria-expanded={addOpen} onClick={() => setAddOpen(!addOpen)}>
+        <button type="button" className="btn add" aria-expanded={addOpen} onClick={() => setAddOpen(!addOpen)}>
           + Add section
         </button>
         {addOpen &&

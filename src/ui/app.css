@@ -1058,9 +1058,6 @@ button.chip.pill {
 .secmeta {
   flex: 0 0 auto;
 }
-.barshead {
-  margin: 12px 0 4px;
-}
 .repeat-note {
   margin: 0 0 8px;
 }
@@ -1074,6 +1071,28 @@ textarea.docked {
 }
 .addsec {
   margin-top: 18px;
+}
+/* "+ Add" buttons for sections, phrases and bars: quiet accent text at the end of the list
+   they add to. Removing is always in the item's own "⋯" menu or toolbar. */
+.btn.add {
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+  min-height: 32px;
+  padding: 3px 8px;
+  margin-left: -8px;
+  font-size: 0.9rem;
+}
+.btn.add + .btn.add {
+  margin-left: 0;
+}
+.btn.add:hover,
+.btn.add[aria-expanded='true'] {
+  background: var(--panel);
+}
+.adds {
+  gap: 4px;
+  margin: 2px 0 14px;
 }
 
 /* The "⋯" action menus. */
@@ -1573,28 +1592,61 @@ table.tabgrid input {
   width: 150px;
   font-family: var(--mono);
 }
-/* A phrase: four bars edited as a unit, with its own small heading and menu. */
+/* A phrase: four bars edited as a unit, with its tools button centred to its right. */
 .phrase {
-  margin: 0 0 10px;
-}
-.phead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 0.78rem;
-  font-weight: 600;
-  margin: 0 0 4px;
+  gap: 6px;
+  margin: 0 0 10px;
 }
-.phead .muted {
-  color: var(--muted);
-  font-weight: 400;
-}
-.phead .btn.menubtn {
-  min-height: 28px;
-  padding: 0 8px;
+.pbars {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .phrase .brow:last-child {
   margin-bottom: 0;
+}
+.btn.menubtn.iconbtn {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  justify-content: center;
+  align-items: center;
+  color: var(--accent);
+}
+.btn.menubtn.iconbtn:hover,
+.btn.menubtn.iconbtn[aria-expanded='true'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.icon {
+  display: block;
+  flex: 0 0 auto;
+}
+/* An icon menu: its actions in one row, named by tooltip and for screen readers. */
+.menupop.icons {
+  flex-direction: row;
+  min-width: 0;
+  padding: 4px;
+  gap: 2px;
+}
+.menupop.icons button {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.menupop.icons button:hover:not(:disabled),
+.menupop.icons button:focus-visible {
+  color: var(--ink);
+}
+.menupop.icons button.danger {
+  color: var(--danger);
 }
 .pill.bare {
   padding-left: 4px;
@@ -1607,4 +1659,7 @@ label.pill,
 label.pill:focus-within,
 .pill.taginput:focus-within {
   border-color: var(--accent);
+}
+.secbody > .bargrid {
+  margin-top: 8px;
 }
