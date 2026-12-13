@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { placeChord, TIME_SIGS, type Cursor } from '../model/bars.ts'
-import { addSection, cleanYear, copySectionIn, deleteSection, moveSection, parseTags, updateSection } from '../model/edit.ts'
+import { addSection, cleanYear, copySectionIn, deleteSection, moveSection, updateSection } from '../model/edit.ts'
 import { changeTime } from '../model/migrate.ts'
 import { originalOf, repeatSectionIn, repeatsOf, unlinkSection } from '../model/repeats.ts'
 import { SECTION_PRESETS, uid } from '../model/songs.ts'
@@ -10,6 +10,7 @@ import { ChordDock, type DockTarget } from './ChordDock.tsx'
 import { Menu } from './controls.tsx'
 import { hrefFor, useContainerWidth } from './hooks.ts'
 import { SectionEditor } from './SectionEditor.tsx'
+import { TagInput } from './TagInput.tsx'
 
 type SongEdit = (fn: (song: Song) => Song) => void
 
@@ -19,12 +20,15 @@ const CARD_CHROME = 30
 export function SongEditor({
   song,
   voicings,
+  knownTags,
   onEdit,
   onDelete,
   notify,
 }: {
   song: Song
   voicings: Voicings
+  /** Every tag in the songbook, offered while typing a tag. */
+  knownTags: readonly string[]
   onEdit: SongEdit
   onDelete: () => void
   notify: (msg: string) => void
@@ -39,7 +43,6 @@ export function SongEditor({
   const [addOpen, setAddOpen] = useState(false)
   /** A section to bring into view, with the caret in its name, once it has opened. */
   const focusName = useRef<string | null>(null)
-  const [tagText, setTagText] = useState(song.tags.join(', '))
   /** Inserts a chord at the caret of the open section's lyrics; set by its lyrics field. */
   const insertLyric = useRef<((chord: string) => void) | null>(null)
   const set = (patch: Partial<Song>) => onEdit((s) => ({ ...s, ...patch }))
@@ -163,18 +166,7 @@ export function SongEditor({
               <option value="ukulele">ukulele</option>
             </select>
           </Pill>
-          <Pill label="Tags" wide>
-            <input
-              type="text"
-              placeholder="comma separated"
-              value={tagText}
-              onChange={(e) => {
-                setTagText(e.target.value)
-                set({ tags: parseTags(e.target.value) })
-              }}
-              onBlur={() => setTagText(parseTags(tagText).join(', '))}
-            />
-          </Pill>
+          <TagInput label="Tags" tags={song.tags} known={knownTags} onChange={(tags) => set({ tags })} />
           <button
             type="button"
             role="switch"

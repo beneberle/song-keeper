@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { migrateSong } from './migrate.ts'
 import { sampleSong } from './sample.ts'
-import { allTags, filterSongs, groupByTag, UNTAGGED } from './search.ts'
+import { allTags, filterSongs, groupByTag, suggestTags, UNTAGGED } from './search.ts'
 
 const songs = [
   sampleSong(1),
@@ -36,6 +36,18 @@ describe('filterSongs', () => {
 describe('allTags', () => {
   it('lists each tag once, sorted', () => {
     expect(allTags(songs)).toEqual(['easy', 'folk', 'sample'])
+  })
+})
+
+describe('suggestTags', () => {
+  const known = ['Rock', 'bluegrass', 'Cajun', 'folk rock', 'easy']
+  it('offers unchosen tags containing the text, prefix matches first', () => {
+    expect(suggestTags(known, [], 'ro')).toEqual(['Rock', 'folk rock'])
+    expect(suggestTags(known, ['rock'], 'ro')).toEqual(['folk rock'])
+  })
+  it('offers every unchosen tag for empty text, up to the limit', () => {
+    expect(suggestTags(known, ['easy'], ' ')).toEqual(['Cajun', 'Rock', 'bluegrass', 'folk rock'])
+    expect(suggestTags(known, [], '', 2)).toEqual(['Cajun', 'Rock'])
   })
 })
 

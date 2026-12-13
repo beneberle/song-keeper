@@ -7,6 +7,7 @@ import { BarresContext } from './barreContext.ts'
 import { ChordLibrary } from './ChordLibrary.tsx'
 import { Library } from './Library.tsx'
 import { SongEditor } from './SongEditor.tsx'
+import { allTags } from '../model/search.ts'
 import { newSong } from '../model/songs.ts'
 import { SongView } from './SongView.tsx'
 import { PrintPage } from './printable.tsx'
@@ -253,6 +254,7 @@ function Songbook({ backend, setBackend }: { backend: Backend; setBackend: (b: B
             key={song.id}
             song={song}
             voicings={book.voicings}
+            knownTags={allTags(book.songs)}
             onEdit={(fn) => book.editSong(song.id, fn)}
             onDelete={() => {
               book.deleteSong(song.id)

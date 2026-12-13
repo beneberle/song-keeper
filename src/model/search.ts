@@ -24,6 +24,18 @@ export function filterSongs(songs: readonly Song[], f: SongFilter): Song[] {
 /** Every tag used, sorted. */
 export const allTags = (songs: readonly Song[]): string[] => [...new Set(songs.flatMap((s) => s.tags))].sort()
 
+/**
+ * Existing tags to offer while typing a tag: those not already chosen that contain the text (case ignored),
+ * the ones starting with it first, each part sorted. Empty text offers them all.
+ */
+export function suggestTags(known: readonly string[], chosen: readonly string[], text: string, max = 8): string[] {
+  const q = text.trim().toLowerCase()
+  const taken = new Set(chosen.map((t) => t.toLowerCase()))
+  const open = [...new Set(known)].filter((t) => !taken.has(t.toLowerCase()) && t.toLowerCase().includes(q)).sort()
+  const starts = open.filter((t) => t.toLowerCase().startsWith(q))
+  return [...starts, ...open.filter((t) => !t.toLowerCase().startsWith(q))].slice(0, max)
+}
+
 /** Heading of the group for songs with no tags. */
 export const UNTAGGED = 'Everything Else...'
 
