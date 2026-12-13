@@ -116,14 +116,31 @@ export function SongEditor({
           value={song.title}
           onChange={(e) => set({ title: e.target.value })}
         />
-        <input
-          type="text"
-          className="artistin"
-          aria-label="Artist"
-          placeholder="Artist"
-          value={song.artist}
-          onChange={(e) => set({ artist: e.target.value })}
-        />
+        <div className="byline">
+          <input
+            type="text"
+            className="artistin"
+            aria-label="Artist"
+            placeholder="Artist"
+            size={Math.max(6, song.artist.length + 1)}
+            value={song.artist}
+            onChange={(e) => set({ artist: e.target.value })}
+          />
+          <span className="dotsep" aria-hidden="true">
+            ·
+          </span>
+          <input
+            type="text"
+            className="yearin"
+            aria-label="Year"
+            inputMode="numeric"
+            maxLength={4}
+            size={4}
+            placeholder="Year"
+            value={song.year}
+            onChange={(e) => set({ year: cleanYear(e.target.value) })}
+          />
+        </div>
         <div className="pills">
           <Pill label="Key">
             <select value={song.key} onChange={(e) => set({ key: e.target.value })}>
@@ -150,24 +167,12 @@ export function SongEditor({
               ))}
             </select>
           </Pill>
-          <Pill label="Year">
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              size={4}
-              placeholder="1971"
-              value={song.year}
-              onChange={(e) => set({ year: cleanYear(e.target.value) })}
-            />
-          </Pill>
-          <Pill label="Show">
-            <select value={song.instrument} onChange={(e) => set({ instrument: e.target.value as Instrument })}>
+          <Pill>
+            <select aria-label="Instrument" value={song.instrument} onChange={(e) => set({ instrument: e.target.value as Instrument })}>
               <option value="guitar">guitar</option>
               <option value="ukulele">ukulele</option>
             </select>
           </Pill>
-          <TagInput label="Tags" tags={song.tags} known={knownTags} onChange={(tags) => set({ tags })} />
           <button
             type="button"
             role="switch"
@@ -177,6 +182,7 @@ export function SongEditor({
           >
             Tablature
           </button>
+          <TagInput label="Tags" tags={song.tags} known={knownTags} onChange={(tags) => set({ tags })} />
         </div>
       </section>
 
@@ -285,10 +291,11 @@ export function SongEditor({
 }
 
 /** A compact labelled field in the song header: a small caption and its control in one box. */
-function Pill({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
+/** A compact field; without a label its control names itself (aria-label). */
+function Pill({ label, wide, children }: { label?: string; wide?: boolean; children: ReactNode }) {
   return (
-    <label className={'pill' + (wide ? ' wide' : '')}>
-      <span>{label}</span>
+    <label className={'pill' + (wide ? ' wide' : '') + (label ? '' : ' bare')}>
+      {label && <span>{label}</span>}
       {children}
     </label>
   )

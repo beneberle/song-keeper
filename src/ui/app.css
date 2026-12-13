@@ -812,7 +812,8 @@ textarea {
   margin: 12px 0 24px;
 }
 .songhead input.titlein,
-.songhead input.artistin {
+.songhead input.artistin,
+.songhead input.yearin {
   border: 0;
   border-bottom: 1px solid transparent;
   border-radius: 0;
@@ -821,19 +822,41 @@ textarea {
   min-height: 0;
 }
 .songhead input.titlein:hover,
-.songhead input.artistin:hover {
+.songhead input.artistin:hover,
+.songhead input.yearin:hover {
   border-bottom-color: var(--line);
 }
 .songhead input.titlein {
   font: 700 1.9rem/1.2 var(--display);
 }
-.songhead input.artistin {
+/* Artist and year share a line and size to their text, like "Ween · 1971". */
+.byline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
   font-size: 1.05rem;
   color: var(--muted);
+}
+.songhead input.artistin,
+.songhead input.yearin {
+  width: auto;
+  min-width: 0;
+  field-sizing: content;
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+.songhead input.artistin {
+  min-width: 4ch;
+  max-width: 100%;
+}
+.songhead input.yearin {
+  min-width: 4ch;
 }
 .pills {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 6px;
   margin-top: 10px;
 }
@@ -843,7 +866,7 @@ textarea {
   gap: 2px;
   border: 1px solid var(--line);
   background: var(--panel);
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 2px 0 10px;
   font-size: 0.92rem;
 }
@@ -862,7 +885,7 @@ textarea {
   border: 0;
   border-radius: 0;
   background: none;
-  min-height: 38px;
+  min-height: 34px;
   padding: 0 6px;
   font-weight: 600;
 }
@@ -881,11 +904,14 @@ button.chip.pill {
   position: relative;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 4px 2px 4px 10px;
+  padding: 2px 2px 2px 10px;
   cursor: text;
 }
+/* The field shares the chips' line: a zero basis keeps its default 20-character width from wrapping it. */
 .pill.taginput input[type='text'] {
-  flex: 1 0 90px;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 70px;
   min-height: 30px;
 }
 .tagchip {
@@ -1569,4 +1595,16 @@ table.tabgrid input {
 }
 .phrase .brow:last-child {
   margin-bottom: 0;
+}
+.pill.bare {
+  padding-left: 4px;
+}
+/* Header fields have no border at rest; the accent border still marks the focused one. */
+label.pill,
+.pill.taginput {
+  border-color: transparent;
+}
+label.pill:focus-within,
+.pill.taginput:focus-within {
+  border-color: var(--accent);
 }
