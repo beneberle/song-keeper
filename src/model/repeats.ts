@@ -86,14 +86,14 @@ export function normalizeRepeats(sections: Section[], time: TimeSig): Section[] 
   })
 }
 
-/** Insert a repeat of a section (or of the original, for a repeat) right after it, under the original's name. */
+/** Add a repeat of a section (or of the original, for a repeat) as the last section, under the original's name. */
 export function repeatSectionIn(song: Song, sid: string, id: string = uid()): Song {
   const i = song.sections.findIndex((s) => s.id === sid)
   if (i < 0) return song
   const original = originalOf(song, song.sections[i])
   if (original.repeatOf) return song
   const rep = placeholder({ ...original, id }, original.id, song.time)
-  return { ...song, sections: [...song.sections.slice(0, i + 1), rep, ...song.sections.slice(i + 1)] }
+  return { ...song, sections: [...song.sections, rep] }
 }
 
 /** Turn a repeat into an ordinary section holding a copy of its original's content. */

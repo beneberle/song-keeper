@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { activeCells, newBar, placeChord, slotLabels } from './bars.ts'
 import {
   addBar,
+  addPhrase,
   addSection,
   addTabColumns,
   cleanTabCell,
@@ -9,9 +10,13 @@ import {
   clearCell,
   copySectionIn,
   deleteBar,
+  deletePhrase,
   deleteSection,
   duplicateBar,
+  duplicatePhrase,
+  movePhrase,
   moveSection,
+  phraseCount,
   parseTags,
   removeTabColumn,
   setBarDivision,
@@ -41,15 +46,15 @@ describe('sections', () => {
     expect(deleteSection(s, 'v')).toBe(s)
   })
 
-  it('copies "Verse 1" to "Verse 2" and the copy edits independently', () => {
+  it('copies "Verse 1" to "Verse 2" at the end, and the copy edits independently', () => {
     let s = song()
     s = updateSection(s, 'v', (sec) => ({ ...sec, lyrics: '[G]la', bars: [{ div: 'whole', cells: ['G', '', '', '', '', '', '', ''] }] }))
     s = copySectionIn(s, 'v', 'v2')
-    expect(s.sections.map((x) => x.name)).toEqual(['Verse 1', 'Verse 2', 'Chorus'])
+    expect(s.sections.map((x) => x.name)).toEqual(['Verse 1', 'Chorus', 'Verse 2'])
     const edited = updateSection(s, 'v2', (sec) => ({ ...sec, lyrics: '[C]new', bars: placeChord(sec.bars, '4/4', { bar: 0, slot: 0 }, 'C').bars }))
     expect(edited.sections[0].lyrics).toBe('[G]la')
     expect(edited.sections[0].bars[0].cells[0]).toBe('G')
-    expect(edited.sections[1].bars[0].cells[0]).toBe('C')
+    expect(edited.sections[2].bars[0].cells[0]).toBe('C')
   })
 })
 
@@ -94,6 +99,48 @@ describe('bars', () => {
     sec = deleteBar(deleteBar(sec, 0, 8), 0, 8)
     expect(sec.bars).toHaveLength(1)
     expect(deleteBar(sec, 0, 8).bars).toEqual([newBar(8)])
+  })
+})
+
+describe('phrases', () => {
+  const whole = (...chords: string[]): Section => ({
+    ...song().sections[0],
+    bars: chords.map((c) => ({ div: 'whole' as const, cells: [c, '', '', '', '', '', '', ''] })),
+  })
+  const firsts = (sec: Section) => sec.bars.map((b) => b.cells[0])
+
+  it('a new section starts with one phrase of four empty bars', () => {
+    const sec = addSection(song(), 'Bridge', 'b').sections.at(-1)!
+    expect(sec.bars).toEqual([newBar(8), newBar(8), newBar(8), newBar(8)])
+    expect(phraseCount(sec)).toBe(1)
+  })
+
+  it('counts a short last group as a phrase', () => {
+    expect(phraseCount(whole('G', 'C', 'D', 'G', 'Em'))).toBe(2)
+    expect(phraseCount(whole())).toBe(1)
+  })
+
+  it('duplicates a phrase after itself as a deep copy', () => {
+    const sec = duplicatePhrase(whole('G', 'C', 'D', 'G', 'Em', 'C', 'D', 'D'), 0, 8)
+    expect(firsts(sec)).toEqual(['G', 'C', 'D', 'G', 'G', 'C', 'D', 'G', 'Em', 'C', 'D', 'D'])
+    sec.bars[4].cells[0] = 'A'
+    expect(sec.bars[0].cells[0]).toBe('G')
+  })
+
+  it('moves a phrase up or down, padding a short one to four bars', () => {
+    const sec = whole('G', 'C', 'D', 'G', 'Em', 'C')
+    expect(firsts(movePhrase(sec, 1, -1, 8))).toEqual(['Em', 'C', '', '', 'G', 'C', 'D', 'G'])
+    expect(firsts(movePhrase(sec, 0, 1, 8))).toEqual(['Em', 'C', '', '', 'G', 'C', 'D', 'G'])
+    expect(movePhrase(sec, 0, -1, 8)).toBe(sec)
+    expect(movePhrase(sec, 1, 1, 8)).toBe(sec)
+  })
+
+  it('adds and deletes phrases, emptying the last one instead of removing it', () => {
+    let sec = addPhrase(whole('G', 'C'), 8)
+    expect(firsts(sec)).toEqual(['G', 'C', '', '', '', '', '', ''])
+    sec = deletePhrase(sec, 0, 8)
+    expect(sec.bars).toHaveLength(4)
+    expect(deletePhrase(whole('G'), 0, 8).bars).toEqual([newBar(8), newBar(8), newBar(8), newBar(8)])
   })
 })
 

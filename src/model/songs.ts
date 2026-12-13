@@ -1,4 +1,4 @@
-import { newBar, slotsOf } from './bars.ts'
+import { newBar, PHRASE, slotsOf } from './bars.ts'
 import { SCHEMA, type Section, type Song, type TimeSig } from './types.ts'
 
 /** A short random id, in the same style as the prototype's. */
@@ -10,7 +10,7 @@ export function newSection(name: string, time: TimeSig, id: string = uid()): Sec
   return {
     id,
     name: name || 'Verse',
-    bars: [newBar(slotsOf(time))],
+    bars: Array.from({ length: PHRASE }, () => newBar(slotsOf(time))),
     lyrics: '',
     pattern: 'arpeggio',
     tab: { guitar: null, ukulele: null },
@@ -54,10 +54,4 @@ export function nextSectionName(name: string, taken: readonly string[]): string 
 /** Deep-copy a section with a new id and the next free name. */
 export function copySection(sec: Section, taken: readonly string[], id: string = uid()): Section {
   return { ...structuredClone(sec), id, name: nextSectionName(sec.name, taken) }
-}
-
-/** Insert a copy of section `index` right after it. Returns the new sections array. */
-export function duplicateSectionAt(sections: readonly Section[], index: number, id: string = uid()): Section[] {
-  const copy = copySection(sections[index], sections.map((s) => s.name), id)
-  return [...sections.slice(0, index + 1), copy, ...sections.slice(index + 1)]
 }

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { Icon, type IconName } from './icons.tsx'
 
 export interface MenuItem {
   label: string
@@ -6,13 +7,17 @@ export interface MenuItem {
   disabled?: boolean
   title?: string
   danger?: boolean
+  /** With `icon` menus: the item shows only this icon, named by its label. */
+  icon?: IconName
 }
 
 /**
- * A "⋯" button that opens a short list of actions below it. Escape or a click
+ * A "⋯" button that opens a short list of actions below it. With `icon`, the button is a
+ * square "tools" icon, and when every item has an icon the actions are a row of icon buttons,
+ * each named by its label (tooltip and screen readers); Left and Right move between them. Escape or a click
  * elsewhere closes it, and so does choosing an action.
  */
-export function Menu({ label, items }: { label: string; items: readonly MenuItem[] }) {
+export function Menu({ label, items, icon }: { label: string; items: readonly MenuItem[]; icon?: boolean }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -37,11 +42,25 @@ export function Menu({ label, items }: { label: string; items: readonly MenuItem
     }
   }, [open])
 
+  // Items all with icons show as a row of icon buttons; otherwise as a list of labels.
+  const row = !!icon && items.every((it) => it.icon)
+  // In a row of icons, Left and Right move between the enabled actions.
+  const arrows = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    const btns = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]
+    const i = btns.indexOf(document.activeElement as HTMLButtonElement)
+    const next = btns[(i + (e.key === 'ArrowRight' ? 1 : btns.length - 1)) % btns.length]
+    if (next) {
+      e.preventDefault()
+      next.focus()
+    }
+  }
+
   return (
     <div className="menu" ref={ref}>
       <button
         type="button"
-        className="btn ghost menubtn"
+        className={'btn ghost menubtn' + (icon ? ' iconbtn' : '')}
         aria-label={label}
         title={label}
         aria-haspopup="true"
@@ -49,23 +68,24 @@ export function Menu({ label, items }: { label: string; items: readonly MenuItem
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
       >
-        ⋯
+        {icon ? <Icon name="tools" /> : '⋯'}
       </button>
       {open && (
-        <div className="menupop" id={id} role="group" aria-label={label}>
+        <div className={'menupop' + (row ? ' icons' : '')} id={id} role="group" aria-label={label} onKeyDown={row ? arrows : undefined}>
           {items.map((it) => (
             <button
               key={it.label}
               type="button"
               className={it.danger ? 'danger' : undefined}
               disabled={it.disabled}
-              title={it.title}
+              title={row ? it.label + (it.title ? ': ' + it.title : '') : it.title}
+              aria-label={row ? it.label : undefined}
               onClick={() => {
                 setOpen(false)
                 it.onSelect()
               }}
             >
-              {it.label}
+              {row && it.icon ? <Icon name={it.icon} /> : it.label}
             </button>
           ))}
         </div>

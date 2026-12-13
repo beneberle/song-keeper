@@ -147,16 +147,20 @@ export interface Cursor {
   slot: number
 }
 
+/** Bars per phrase: the editor groups a section's bars in fours, and new sections start with one phrase. */
+export const PHRASE = 4
+
 /**
- * Put a chord at the cursor and advance it by max(unit, beat) slots, then to the next bar,
- * appending an empty bar if needed. With no cursor, use the first empty whole bar, or append one.
+ * Put a chord at the cursor and advance it by max(unit, beat) slots, then to the next bar.
+ * After the last slot of the last bar the cursor is null: no empty bar is appended.
+ * With no cursor, use the first empty whole bar, or append one to hold the chord.
  */
 export function placeChord(
   bars: readonly Bar[],
   time: TimeSig,
   cursor: Cursor | null,
   chord: string,
-): { bars: Bar[]; cursor: Cursor } {
+): { bars: Bar[]; cursor: Cursor | null } {
   const n = slotsOf(time)
   const out = bars.map((b) => ({ div: b.div, cells: b.cells.slice() }))
   let at = cursor && out[cursor.bar] ? cursor : null
@@ -172,8 +176,7 @@ export function placeChord(
   bar.cells[at.slot] = chord
   const next = at.slot + Math.max(unitOf(time, bar.div), stepOf(time))
   if (next < n) return { bars: out, cursor: { bar: at.bar, slot: next } }
-  if (at.bar + 1 >= out.length) out.push(newBar(n))
-  return { bars: out, cursor: { bar: at.bar + 1, slot: 0 } }
+  return { bars: out, cursor: at.bar + 1 < out.length ? { bar: at.bar + 1, slot: 0 } : null }
 }
 
 /** The cells a bar shows, in order: slot 0 for a whole bar, else the slots its division uses. */

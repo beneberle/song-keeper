@@ -1,11 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
-import { barsText, slotsOf, type Cursor } from '../model/bars.ts'
+import { barsText, PHRASE, slotsOf, type Cursor } from '../model/bars.ts'
 import {
   addBar,
+  addPhrase,
   addTabColumns,
   clearCell,
   deleteBar,
+  deletePhrase,
   duplicateBar,
+  duplicatePhrase,
+  movePhrase,
   removeTabColumn,
   setBarDivision,
   setHandTab,
@@ -14,7 +18,7 @@ import {
 import { initialHandTab } from '../model/tab.ts'
 import type { Pattern, Section, Song, Voicings } from '../model/types.ts'
 import { LABELS, stringCount } from '../theory/tuning.ts'
-import { BarGrid, BarTools } from './BarGrid.tsx'
+import { BarGrid, BarTools, type PhraseOp } from './BarGrid.tsx'
 import { Menu } from './controls.tsx'
 import { songShape } from '../model/songVoicings.ts'
 import { Lyrics } from './Lyrics.tsx'
@@ -23,7 +27,7 @@ export interface SectionActions {
   /** Change this section, applied to its latest state. */
   edit: (fn: (sec: Section) => Section) => void
   copy: () => void
-  /** Add a repeat of this section below it. */
+  /** Add a repeat of this section as the last section. */
   repeat: () => void
   /** For a repeat: make it an ordinary section with its own copy of the content. */
   unlink: () => void
@@ -83,16 +87,34 @@ export function SectionEditor({
     ? `repeat of ${original.name || 'untitled'}`
     : plural(sec.bars.length, 'bar') + (lines ? ' · ' + plural(lines, 'line') : '')
 
+  const phraseOp = (p: number, op: PhraseOp) => {
+    if (op === 'duplicate') {
+      edit((s) => duplicatePhrase(s, p, n))
+      setCursor({ bar: (p + 1) * PHRASE, slot: 0 })
+    } else if (op === 'delete') {
+      edit((s) => deletePhrase(s, p, n))
+      setCursor(null)
+    } else {
+      const dir = op === 'up' ? -1 : 1
+      edit((s) => movePhrase(s, p, dir, n))
+      setCursor(null)
+    }
+  }
+
   const menu = (
     <Menu
+      icon
       label={`Actions for ${name}`}
       items={[
-        { label: sec.repeatOf ? 'Add another repeat below' : 'Copy below', onSelect: actions.copy },
-        ...(sec.repeatOf ? [] : [{ label: 'Repeat below', title: 'A repeat plays this section and follows its changes', onSelect: actions.repeat }]),
-        { label: 'Move up', disabled: index === 0, onSelect: () => actions.move(-1) },
-        { label: 'Move down', disabled: index === song.sections.length - 1, onSelect: () => actions.move(1) },
+        { label: sec.repeatOf ? 'Add another repeat' : 'Copy', icon: 'copy', onSelect: actions.copy },
+        ...(sec.repeatOf
+          ? []
+          : [{ label: 'Repeat', icon: 'repeat' as const, title: 'A repeat plays this section and follows its changes', onSelect: actions.repeat }]),
+        { label: 'Move up', icon: 'up', disabled: index === 0, onSelect: () => actions.move(-1) },
+        { label: 'Move down', icon: 'down', disabled: index === song.sections.length - 1, onSelect: () => actions.move(1) },
         {
           label: 'Delete section',
+          icon: 'trash',
           danger: true,
           disabled: song.sections.length <= 1,
           title: song.sections.length <= 1 ? 'A song needs at least one section' : undefined,
@@ -161,22 +183,6 @@ export function SectionEditor({
 
       {open && !sec.repeatOf && (
         <div className="secbody" id={bodyId}>
-          <div className="row barshead">
-            <span className="f inline">
-              Bars · {song.time}
-            </span>
-            <span className="spacer" />
-            <button
-              type="button"
-              className="btn sm ghost"
-              onClick={() => {
-                edit((s) => addBar(s, n))
-                setCursor({ bar: sec.bars.length, slot: 0 })
-              }}
-            >
-              + Bar
-            </button>
-          </div>
           <BarGrid
             time={song.time}
             sec={sec}
@@ -184,6 +190,7 @@ export function SectionEditor({
             width={width}
             onSelect={setCursor}
             onClearCell={(c) => edit((s) => clearCell(s, c.bar, c.slot))}
+            onPhrase={phraseOp}
           />
           <BarTools
             time={song.time}
@@ -201,12 +208,36 @@ export function SectionEditor({
               edit((s) => duplicateBar(s, cursor.bar))
               setCursor({ bar: cursor.bar + 1, slot: 0 })
             }}
+            onDone={() => setCursor(null)}
             onDelete={() => {
               if (!cursor) return
               edit((s) => deleteBar(s, cursor.bar, n))
               setCursor(null)
             }}
           />
+          <div className="row adds">
+            <button
+              type="button"
+              className="btn add"
+              onClick={() => {
+                const at = Math.ceil(sec.bars.length / PHRASE) * PHRASE
+                edit((s) => addPhrase(s, n))
+                setCursor({ bar: at, slot: 0 })
+              }}
+            >
+              + Add phrase
+            </button>
+            <button
+              type="button"
+              className="btn add"
+              onClick={() => {
+                edit((s) => addBar(s, n))
+                setCursor({ bar: sec.bars.length, slot: 0 })
+              }}
+            >
+              + Add bar
+            </button>
+          </div>
 
           <LyricsField
             sec={sec}

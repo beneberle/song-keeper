@@ -73,7 +73,7 @@ export function SongEditor({
       return
     }
     // `onEdit` runs its function at once on the latest song, so the new cursor can be read back.
-    let next: Cursor | null = null
+    let next: Cursor | null | undefined
     onEdit((s) =>
       updateSection(s, dockSec.id, (sec) => {
         const r = placeChord(sec.bars, s.time, cursor, chord)
@@ -81,7 +81,8 @@ export function SongEditor({
         return { ...sec, bars: r.bars }
       }),
     )
-    if (next) setCursor(next)
+    // Null after the last bar: nothing is selected, and no empty bar is added.
+    if (next !== undefined) setCursor(next)
   }
 
   return (
@@ -92,7 +93,7 @@ export function SongEditor({
           ‹ Done
         </a>
         <div className="spacer" />
-        <Menu label="Song actions" items={[{ label: 'Delete song…', danger: true, onSelect: () => setConfirmDelete(true) }]} />
+        <Menu icon label="Song actions" items={[{ label: 'Delete song…', danger: true, onSelect: () => setConfirmDelete(true) }]} />
       </div>
       {confirmDelete && (
         <div className="row confirm" role="alert">
@@ -115,14 +116,31 @@ export function SongEditor({
           value={song.title}
           onChange={(e) => set({ title: e.target.value })}
         />
-        <input
-          type="text"
-          className="artistin"
-          aria-label="Artist"
-          placeholder="Artist"
-          value={song.artist}
-          onChange={(e) => set({ artist: e.target.value })}
-        />
+        <div className="byline">
+          <input
+            type="text"
+            className="artistin"
+            aria-label="Artist"
+            placeholder="Artist"
+            size={Math.max(6, song.artist.length + 1)}
+            value={song.artist}
+            onChange={(e) => set({ artist: e.target.value })}
+          />
+          <span className="dotsep" aria-hidden="true">
+            ·
+          </span>
+          <input
+            type="text"
+            className="yearin"
+            aria-label="Year"
+            inputMode="numeric"
+            maxLength={4}
+            size={4}
+            placeholder="Year"
+            value={song.year}
+            onChange={(e) => set({ year: cleanYear(e.target.value) })}
+          />
+        </div>
         <div className="pills">
           <Pill label="Key">
             <select value={song.key} onChange={(e) => set({ key: e.target.value })}>
@@ -149,24 +167,12 @@ export function SongEditor({
               ))}
             </select>
           </Pill>
-          <Pill label="Year">
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              size={4}
-              placeholder="1971"
-              value={song.year}
-              onChange={(e) => set({ year: cleanYear(e.target.value) })}
-            />
-          </Pill>
-          <Pill label="Show">
-            <select value={song.instrument} onChange={(e) => set({ instrument: e.target.value as Instrument })}>
+          <Pill>
+            <select aria-label="Instrument" value={song.instrument} onChange={(e) => set({ instrument: e.target.value as Instrument })}>
               <option value="guitar">guitar</option>
               <option value="ukulele">ukulele</option>
             </select>
           </Pill>
-          <TagInput label="Tags" tags={song.tags} known={knownTags} onChange={(tags) => set({ tags })} />
           <button
             type="button"
             role="switch"
@@ -176,6 +182,7 @@ export function SongEditor({
           >
             Tablature
           </button>
+          <TagInput label="Tags" tags={song.tags} known={knownTags} onChange={(tags) => set({ tags })} />
         </div>
       </section>
 
@@ -205,17 +212,24 @@ export function SongEditor({
               actions={{
                 edit: editSec,
                 copy: () => {
+                  // The copy goes last: open it and bring it into view.
+                  const id = uid()
                   let name = ''
                   onEdit((s) => {
-                    const next = copySectionIn(s, sec.id)
-                    name = next.sections[next.sections.findIndex((x) => x.id === sec.id) + 1]?.name ?? ''
+                    const next = copySectionIn(s, sec.id, id)
+                    name = next.sections.at(-1)?.name ?? ''
                     return next
                   })
-                  if (name) notify(`Copied as ${name}.`)
+                  open(id)
+                  focusName.current = id
+                  if (name) notify(`Copied as ${name}, at the end of the song.`)
                 },
                 repeat: () => {
-                  onEdit((s) => repeatSectionIn(s, sec.id))
-                  notify(`Added a repeat of ${sec.name || 'this section'}. Move it into place from its menu.`)
+                  const id = uid()
+                  onEdit((s) => repeatSectionIn(s, sec.id, id))
+                  open(id)
+                  focusName.current = id
+                  notify(`Added a repeat of ${sec.name || 'this section'} at the end of the song.`)
                 },
                 unlink: () => {
                   onEdit((s) => unlinkSection(s, sec.id))
@@ -240,7 +254,7 @@ export function SongEditor({
       </div>
 
       <div className="row addsec">
-        <button type="button" className="btn" aria-expanded={addOpen} onClick={() => setAddOpen(!addOpen)}>
+        <button type="button" className="btn add" aria-expanded={addOpen} onClick={() => setAddOpen(!addOpen)}>
           + Add section
         </button>
         {addOpen &&
@@ -284,10 +298,11 @@ export function SongEditor({
 }
 
 /** A compact labelled field in the song header: a small caption and its control in one box. */
-function Pill({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
+/** A compact field; without a label its control names itself (aria-label). */
+function Pill({ label, wide, children }: { label?: string; wide?: boolean; children: ReactNode }) {
   return (
-    <label className={'pill' + (wide ? ' wide' : '')}>
-      <span>{label}</span>
+    <label className={'pill' + (wide ? ' wide' : '') + (label ? '' : ' bare')}>
+      {label && <span>{label}</span>}
       {children}
     </label>
   )

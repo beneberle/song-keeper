@@ -43,7 +43,9 @@ export function ChordDock({
     ? `Inserting into the ${name} lyrics, at the cursor`
     : cursor
       ? `Placing in ${name}, bar ${cursor.bar + 1}, then on to the next beat`
-      : `Placing in ${name}, at the next empty bar`
+      : sec.bars.some((b) => b.div === 'whole' && !b.cells[0])
+        ? `Placing in ${name}, at the next empty bar`
+        : `Placing in ${name}, in a new bar at the end`
 
   const addFree = () => {
     const v = free.trim()

@@ -130,8 +130,8 @@ describe('trimBars and barsText', () => {
 })
 
 describe('placeChord', () => {
-  it('advances by a beat in eighth bars and moves to a new bar at the end', () => {
-    let r = placeChord([newBar(8, 'eighth')], '4/4', { bar: 0, slot: 0 }, 'G')
+  it('advances by a beat in eighth bars and moves on to the next bar at the end', () => {
+    let r = placeChord([newBar(8, 'eighth'), newBar(8)], '4/4', { bar: 0, slot: 0 }, 'G')
     expect(r.cursor).toEqual({ bar: 0, slot: 2 })
     r = placeChord(r.bars, '4/4', { bar: 0, slot: 6 }, 'D')
     expect(r.cursor).toEqual({ bar: 1, slot: 0 })
@@ -139,16 +139,26 @@ describe('placeChord', () => {
     expect(r.bars[0].cells).toEqual(['G', '', '', '', '', '', 'D', ''])
   })
 
+  it('does not add a bar after the last one, and clears the cursor', () => {
+    const r = placeChord([newBar(8), newBar(8)], '4/4', { bar: 1, slot: 0 }, 'G')
+    expect(r.bars).toHaveLength(2)
+    expect(r.cursor).toBeNull()
+  })
+
   it('advances by the unit when it is longer than a beat', () => {
     expect(placeChord([newBar(8, 'half')], '4/4', { bar: 0, slot: 0 }, 'G').cursor).toEqual({ bar: 0, slot: 4 })
     expect(placeChord([newBar(6, 'quarter')], '6/8', { bar: 0, slot: 0 }, 'G').cursor).toEqual({ bar: 0, slot: 3 })
   })
 
-  it('fills whole bars one after another, appending as needed', () => {
-    let r = placeChord([newBar(6)], '3/4', null, 'G')
+  it('fills whole bars one after another, and appends one only to hold a chord placed with no cursor', () => {
+    let r = placeChord([newBar(6), newBar(6)], '3/4', null, 'G')
     expect(r.cursor).toEqual({ bar: 1, slot: 0 })
     r = placeChord(r.bars, '3/4', r.cursor, 'C')
-    expect(r.bars.map((b) => b.cells[0])).toEqual(['G', 'C', ''])
+    expect(r.bars.map((b) => b.cells[0])).toEqual(['G', 'C'])
+    expect(r.cursor).toBeNull()
+    r = placeChord(r.bars, '3/4', r.cursor, 'D')
+    expect(r.bars.map((b) => b.cells[0])).toEqual(['G', 'C', 'D'])
+    expect(r.cursor).toBeNull()
   })
 
   it('without a cursor uses the first empty whole bar', () => {
