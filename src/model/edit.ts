@@ -1,6 +1,6 @@
 import { newBar, PHRASE, setDivision, slotsOf, snapSlot } from './bars.ts'
 import { deleteSectionKeepingRepeats } from './repeats.ts'
-import { duplicateSectionAt, newSection, uid } from './songs.ts'
+import { copySection, newSection, uid } from './songs.ts'
 import type { Bar, Division, Instrument, Section, Song } from './types.ts'
 
 /** Pure editing operations used by the song editor. Each returns new objects. */
@@ -13,10 +13,11 @@ export function addSection(song: Song, name: string, id: string = uid()): Song {
   return { ...song, sections: [...song.sections, newSection(name, song.time, id)] }
 }
 
-/** Copy a section and insert it after the original, named "Verse 2" and so on. */
+/** Copy a section and add it as the last section, named "Verse 2" and so on. */
 export function copySectionIn(song: Song, sid: string, id: string = uid()): Song {
-  const i = song.sections.findIndex((s) => s.id === sid)
-  return i < 0 ? song : { ...song, sections: duplicateSectionAt(song.sections, i, id) }
+  const sec = song.sections.find((s) => s.id === sid)
+  if (!sec) return song
+  return { ...song, sections: [...song.sections, copySection(sec, song.sections.map((s) => s.name), id)] }
 }
 
 /** Move a section up (-1) or down (+1). Out-of-range moves change nothing. */

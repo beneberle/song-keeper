@@ -43,13 +43,18 @@ const song = (): Song => {
 const ids = (s: Song) => s.sections.map((x) => x.id)
 
 describe('repeatSectionIn', () => {
-  it('inserts a repeat after the section, under its name, with no content of its own', () => {
+  it('adds a repeat under the section\'s name, with no content of its own', () => {
     const s = song()
     expect(ids(s)).toEqual(['v1', 'v2', 'c', 'r'])
     const r = s.sections[3]
     expect(r).toMatchObject({ id: 'r', name: 'Chorus', repeatOf: 'c', lyrics: '' })
     expect(r.bars).toHaveLength(1)
     expect(r.bars[0].cells.every((c) => !c)).toBe(true)
+  })
+
+  it('adds the repeat as the last section', () => {
+    const s = repeatSectionIn(song(), 'v1', 'r2')
+    expect(ids(s)).toEqual(['v1', 'v2', 'c', 'r', 'r2'])
   })
 
   it('repeats the original when asked to repeat a repeat', () => {

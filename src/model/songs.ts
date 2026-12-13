@@ -55,9 +55,3 @@ export function nextSectionName(name: string, taken: readonly string[]): string 
 export function copySection(sec: Section, taken: readonly string[], id: string = uid()): Section {
   return { ...structuredClone(sec), id, name: nextSectionName(sec.name, taken) }
 }
-
-/** Insert a copy of section `index` right after it. Returns the new sections array. */
-export function duplicateSectionAt(sections: readonly Section[], index: number, id: string = uid()): Section[] {
-  const copy = copySection(sections[index], sections.map((s) => s.name), id)
-  return [...sections.slice(0, index + 1), copy, ...sections.slice(index + 1)]
-}

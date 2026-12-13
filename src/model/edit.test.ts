@@ -46,15 +46,15 @@ describe('sections', () => {
     expect(deleteSection(s, 'v')).toBe(s)
   })
 
-  it('copies "Verse 1" to "Verse 2" and the copy edits independently', () => {
+  it('copies "Verse 1" to "Verse 2" at the end, and the copy edits independently', () => {
     let s = song()
     s = updateSection(s, 'v', (sec) => ({ ...sec, lyrics: '[G]la', bars: [{ div: 'whole', cells: ['G', '', '', '', '', '', '', ''] }] }))
     s = copySectionIn(s, 'v', 'v2')
-    expect(s.sections.map((x) => x.name)).toEqual(['Verse 1', 'Verse 2', 'Chorus'])
+    expect(s.sections.map((x) => x.name)).toEqual(['Verse 1', 'Chorus', 'Verse 2'])
     const edited = updateSection(s, 'v2', (sec) => ({ ...sec, lyrics: '[C]new', bars: placeChord(sec.bars, '4/4', { bar: 0, slot: 0 }, 'C').bars }))
     expect(edited.sections[0].lyrics).toBe('[G]la')
     expect(edited.sections[0].bars[0].cells[0]).toBe('G')
-    expect(edited.sections[1].bars[0].cells[0]).toBe('C')
+    expect(edited.sections[2].bars[0].cells[0]).toBe('C')
   })
 })
 

@@ -212,17 +212,24 @@ export function SongEditor({
               actions={{
                 edit: editSec,
                 copy: () => {
+                  // The copy goes last: open it and bring it into view.
+                  const id = uid()
                   let name = ''
                   onEdit((s) => {
-                    const next = copySectionIn(s, sec.id)
-                    name = next.sections[next.sections.findIndex((x) => x.id === sec.id) + 1]?.name ?? ''
+                    const next = copySectionIn(s, sec.id, id)
+                    name = next.sections.at(-1)?.name ?? ''
                     return next
                   })
-                  if (name) notify(`Copied as ${name}.`)
+                  open(id)
+                  focusName.current = id
+                  if (name) notify(`Copied as ${name}, at the end of the song.`)
                 },
                 repeat: () => {
-                  onEdit((s) => repeatSectionIn(s, sec.id))
-                  notify(`Added a repeat of ${sec.name || 'this section'}. Move it into place from its menu.`)
+                  const id = uid()
+                  onEdit((s) => repeatSectionIn(s, sec.id, id))
+                  open(id)
+                  focusName.current = id
+                  notify(`Added a repeat of ${sec.name || 'this section'} at the end of the song.`)
                 },
                 unlink: () => {
                   onEdit((s) => unlinkSection(s, sec.id))
