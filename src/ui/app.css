@@ -799,35 +799,294 @@ textarea {
   gap: 10px;
   margin-bottom: 10px;
 }
-.sechead {
-  display: flex;
-  gap: 6px;
-  align-items: center;
+/* Song header: the title and artist read as headings; the rest are compact labelled pills. */
+.editor .confirm {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
 }
-.sechead input {
+.songhead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 12px 0 24px;
+}
+.songhead input.titlein,
+.songhead input.artistin {
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  padding: 2px 0;
+  min-height: 0;
+}
+.songhead input.titlein:hover,
+.songhead input.artistin:hover {
+  border-bottom-color: var(--line);
+}
+.songhead input.titlein {
+  font: 700 1.9rem/1.2 var(--display);
+}
+.songhead input.artistin {
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  min-height: 40px;
+  padding: 0 2px 0 10px;
+  font-size: 0.92rem;
+}
+.pill:focus-within {
+  border-color: var(--accent);
+}
+.pill > span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-right: 2px;
+}
+.pill select,
+.pill input[type='text'] {
+  width: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  min-height: 38px;
+  padding: 0 6px;
+  font-weight: 600;
+}
+.pill.wide {
+  flex: 1 1 220px;
+}
+.pill.wide input[type='text'] {
   flex: 1;
   min-width: 0;
-  font: 700 1.05rem var(--display);
 }
-.sechead .btn {
-  flex: 0 0 auto;
+button.chip.pill {
+  padding: 0 12px;
 }
-/* Clear the sticky top bar when "Edit original" scrolls to a section. */
-.card[id^='sec-'] {
+
+/* Sections fold to one row each; the open one shows its bars, lyrics and tab. */
+.seclist {
+  border-top: 1px solid var(--line);
+}
+.secitem {
+  border-bottom: 1px solid var(--line);
+  /* Clear the sticky top bar when a section scrolls into view. */
   scroll-margin-top: 76px;
 }
-.repeat-note {
-  margin: 10px 0 4px;
+.sechead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
-.repeat-card .progline {
-  font: 400 0.9rem var(--mono);
+.sectoggle {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 12px 4px;
+  color: inherit;
+  cursor: pointer;
+}
+.sectoggle .chev {
+  justify-self: center;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.secitem.open .chev {
+  transform: rotate(45deg);
+}
+.sectitle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  min-width: 0;
+}
+.sectitle b {
+  font: 700 1.1rem var(--display);
+}
+.sectoggle:hover .sectitle b {
+  color: var(--accent);
+}
+.secprog {
+  grid-column: 2;
+  font: 0.85rem var(--mono);
   color: var(--chord);
-  overflow-wrap: anywhere;
-  margin: 4px 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.repeat-card .lyrics {
+.secitem.open .secprog {
+  display: none;
+}
+.secbody {
+  padding: 0 0 20px;
+}
+.secitem.open .sechead {
+  padding: 6px 0;
+}
+.sectoggle.chevbtn {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  width: 30px;
+  min-height: 40px;
+  padding: 0;
+}
+.sechead input.secname {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  font: 700 1.1rem var(--display);
+  background: none;
+  border-color: transparent;
+  padding-left: 4px;
+}
+.sechead input.secname:hover,
+.sechead input.secname:focus {
+  border-color: var(--line);
+}
+.secmeta {
+  flex: 0 0 auto;
+}
+.barshead {
+  margin: 12px 0 4px;
+}
+.repeat-note {
+  margin: 0 0 8px;
+}
+.secbody .lyrics {
   color: var(--muted);
   margin-bottom: 10px;
+}
+textarea.docked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.addsec {
+  margin-top: 18px;
+}
+
+/* The "⋯" action menus. */
+.menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+.btn.menubtn {
+  min-width: 40px;
+  justify-content: center;
+  border-color: transparent;
+  font-size: 1.2rem;
+  padding: 4px 10px;
+}
+.btn.menubtn:hover,
+.btn.menubtn[aria-expanded='true'] {
+  border-color: var(--line);
+}
+.menupop {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  min-width: 210px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+.menupop button {
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 8px 14px;
+  min-height: 40px;
+  color: var(--ink);
+}
+.menupop button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+.menupop button.danger {
+  color: var(--danger);
+}
+.menupop button:disabled {
+  opacity: 0.45;
+}
+
+/* The one chord picker, pinned to the bottom of the screen while a section is open. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  margin: 18px -16px 0;
+  padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 18px rgb(0 0 0 / 0.08);
+}
+.dockhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 6px;
+}
+.dock .dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.dock .dot.lyr {
+  background: var(--chord);
+}
+.dock .used {
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.dock .palette {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.dock .pal {
+  flex: 0 0 auto;
+}
+.pal.sm {
+  min-height: 36px;
+  justify-content: center;
+}
+.pal.more b {
+  color: var(--accent);
+}
+.dock .picker {
+  margin-top: 8px;
 }
 /* Bars sit edge to edge, so one bar line separates neighbours. */
 .brow {
@@ -911,10 +1170,12 @@ textarea {
   color: var(--accent-ink);
 }
 .bartools {
-  margin: 2px 0 6px;
+  margin: 0 0 10px;
+  padding: 4px 6px 4px 10px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
 }
-.hint {
-  margin: 0 0 8px;
+.bartools .btn {
+  border-color: transparent;
 }
 .pal {
   display: inline-flex;
@@ -951,14 +1212,12 @@ textarea {
 .picker .free input {
   width: 160px;
 }
-.chips {
-  margin-top: 6px;
-}
 .tabfield {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .tabfield select {
   width: auto;
+  max-width: 100%;
 }
 .scrollx {
   overflow-x: auto;
