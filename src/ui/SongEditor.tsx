@@ -73,7 +73,7 @@ export function SongEditor({
       return
     }
     // `onEdit` runs its function at once on the latest song, so the new cursor can be read back.
-    let next: Cursor | null = null
+    let next: Cursor | null | undefined
     onEdit((s) =>
       updateSection(s, dockSec.id, (sec) => {
         const r = placeChord(sec.bars, s.time, cursor, chord)
@@ -81,7 +81,8 @@ export function SongEditor({
         return { ...sec, bars: r.bars }
       }),
     )
-    if (next) setCursor(next)
+    // Null after the last bar: nothing is selected, and no empty bar is added.
+    if (next !== undefined) setCursor(next)
   }
 
   return (

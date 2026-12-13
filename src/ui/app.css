@@ -1547,3 +1547,26 @@ table.tabgrid input {
   width: 150px;
   font-family: var(--mono);
 }
+/* A phrase: four bars edited as a unit, with its own small heading and menu. */
+.phrase {
+  margin: 0 0 10px;
+}
+.phead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.phead .muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+.phead .btn.menubtn {
+  min-height: 28px;
+  padding: 0 8px;
+}
+.phrase .brow:last-child {
+  margin-bottom: 0;
+}

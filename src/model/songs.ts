@@ -1,4 +1,4 @@
-import { newBar, slotsOf } from './bars.ts'
+import { newBar, PHRASE, slotsOf } from './bars.ts'
 import { SCHEMA, type Section, type Song, type TimeSig } from './types.ts'
 
 /** A short random id, in the same style as the prototype's. */
@@ -10,7 +10,7 @@ export function newSection(name: string, time: TimeSig, id: string = uid()): Sec
   return {
     id,
     name: name || 'Verse',
-    bars: [newBar(slotsOf(time))],
+    bars: Array.from({ length: PHRASE }, () => newBar(slotsOf(time))),
     lyrics: '',
     pattern: 'arpeggio',
     tab: { guitar: null, ukulele: null },
