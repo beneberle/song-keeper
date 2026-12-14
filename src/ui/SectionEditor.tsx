@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { barsText, PHRASE, slotsOf, type Cursor } from '../model/bars.ts'
 import {
   addBar,
@@ -20,6 +20,7 @@ import type { Pattern, Section, Song, Voicings } from '../model/types.ts'
 import { LABELS, stringCount } from '../theory/tuning.ts'
 import { BarGrid, BarTools, type PhraseOp } from './BarGrid.tsx'
 import { Menu } from './controls.tsx'
+import { hasOwnLyrics, setRepeatLyrics } from '../model/repeats.ts'
 import { songShape } from '../model/songVoicings.ts'
 import { Lyrics } from './Lyrics.tsx'
 
@@ -83,9 +84,17 @@ export function SectionEditor({
   const bodyId = 'secbody-' + sec.id
   const prog = barsText(original, song.time, 0)
   const lines = original.lyrics.split('\n').filter((l) => l.trim()).length
+  const ownLyrics = hasOwnLyrics(sec)
+  const originalName = original.name || 'untitled'
   const meta = sec.repeatOf
-    ? `repeat of ${original.name || 'untitled'}`
+    ? `repeat of ${originalName}` + (ownLyrics ? ', own lyrics' : '')
     : plural(sec.bars.length, 'bar') + (lines ? ' · ' + plural(lines, 'line') : '')
+  // A repeat shows a lyrics box once it has lyrics of its own or the user starts writing some.
+  const [writing, setWriting] = useState(false)
+  useEffect(() => {
+    if (!open) setWriting(false)
+  }, [open])
+  const lyricsOpen = ownLyrics || writing
 
   const phraseOp = (p: number, op: PhraseOp) => {
     if (op === 'duplicate') {
@@ -162,17 +171,56 @@ export function SectionEditor({
       {open && sec.repeatOf && (
         <div className="secbody" id={bodyId}>
           <p className="repeat-note">
-            Repeat of <b>{original.name || 'untitled'}</b>. It plays the same bars, lyrics and tab, and follows any change to them.
+            Repeat of <b>{originalName}</b>. It plays the same bars and tab, and follows any change to them.
+            {lyricsOpen ? ' It sings its own lyrics.' : ` It sings the ${originalName} lyrics too, unless you give it its own.`}
           </p>
-          {original.lyrics.trim() && <Lyrics text={original.lyrics} steps={0} showChords />}
+          {/[^–| ]/.test(prog) && <p className="repeat-prog">↻ {prog}</p>}
+          {lyricsOpen ? (
+            <LyricsField
+              sec={sec}
+              label="Its own lyrics"
+              placeholder={`New words to the ${originalName} chords. Add [G]chords in brackets, or pick them from the chord bar below. Leave empty to sing the ${originalName} lyrics.`}
+              active={lyricsTarget}
+              onFocus={onLyricsFocus}
+              insertRef={insertRef}
+              onChange={(lyrics) => edit((s) => setRepeatLyrics(s, lyrics))}
+            />
+          ) : (
+            original.lyrics.trim() && <Lyrics text={original.lyrics} steps={0} showChords />
+          )}
           <div className="row">
+            {lyricsOpen ? (
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => {
+                  edit((s) => setRepeatLyrics(s, ''))
+                  setWriting(false)
+                  // The lyrics box goes away, so the chord dock does too.
+                  setCursor(null)
+                }}
+              >
+                Sing the {originalName} lyrics
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => {
+                  setWriting(true)
+                  requestAnimationFrame(() => document.getElementById('lyr-' + sec.id)?.focus())
+                }}
+              >
+                Write its own lyrics
+              </button>
+            )}
             <button type="button" className="btn sm" onClick={actions.editOriginal}>
               Edit original
             </button>
             <button
               type="button"
               className="btn sm"
-              title="Make this an ordinary section with its own copy of the bars and lyrics"
+              title="Make this an ordinary section with its own copy of the bars, tab and lyrics"
               onClick={actions.unlink}
             >
               Unlink
@@ -256,12 +304,16 @@ export function SectionEditor({
 
 function LyricsField({
   sec,
+  label = 'Lyrics with chords',
+  placeholder = 'Write [G]chords in [Em]brackets right before the word they land on, or pick them from the chord bar below.',
   active,
   onFocus,
   insertRef,
   onChange,
 }: {
   sec: Section
+  label?: string
+  placeholder?: string
   active: boolean
   onFocus: () => void
   insertRef?: RefObject<((chord: string) => void) | null>
@@ -304,14 +356,14 @@ function LyricsField({
   return (
     <>
       <label className="f lyrics-label" htmlFor={id}>
-        Lyrics with chords
+        {label}
       </label>
       <textarea
         ref={ref}
         id={id}
         className={active ? 'docked' : undefined}
         value={sec.lyrics}
-        placeholder="Write [G]chords in [Em]brackets right before the word they land on, or pick them from the chord bar below."
+        placeholder={placeholder}
         spellCheck
         onFocus={onFocus}
         onChange={(e) => onChange(e.target.value)}

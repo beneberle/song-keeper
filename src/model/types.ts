@@ -59,12 +59,13 @@ export interface Section {
   id: string
   name: string
   /**
-   * Id of another section of the same song whose bars, lyrics and tab this one plays.
-   * A repeat's own bars, lyrics, pattern and tab are empty placeholders. See model/repeats.ts.
+   * Id of another section of the same song whose bars, pattern and tab this one plays, and its
+   * lyrics too unless this one has lyrics of its own. A repeat's own bars, pattern and tab are
+   * empty placeholders. See model/repeats.ts.
    */
   repeatOf?: string
   bars: Bar[]
-  /** ChordPro-style: "[G]word [Em]word". */
+  /** ChordPro-style: "[G]word [Em]word". For a repeat, its own lyrics, or '' to sing the original's. */
   lyrics: string
   pattern: Pattern
   /** Hand-edited tab per instrument; null means generate it. */

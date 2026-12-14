@@ -1,5 +1,6 @@
 import { trimBars } from '../model/bars.ts'
 import { migrateSong } from '../model/migrate.ts'
+import { hasOwnLyrics } from '../model/repeats.ts'
 import { cleanSongVoicings } from '../model/songVoicings.ts'
 import { SCHEMA, type Bar, type Cols, type Section, type Song, type Voicings } from '../model/types.ts'
 import { parseChord } from '../theory/chords.ts'
@@ -38,8 +39,13 @@ function write(v: Json, indent: string): string {
 const canonicalBar = (b: Bar) => ({ div: b.div, cells: b.cells.slice() })
 const canonicalCols = (c: Cols | null) => (c ? { cols: c.cols.map((col) => col.slice()) } : null)
 
-/** A repeat is written as its id, name and the id of the section it plays. */
-const canonicalRepeat = (sec: Section) => ({ id: sec.id, name: sec.name, repeatOf: sec.repeatOf ?? '' })
+/** A repeat is written as its id, name, the id of the section it plays, and its own lyrics when it has some. */
+const canonicalRepeat = (sec: Section) => ({
+  id: sec.id,
+  name: sec.name,
+  repeatOf: sec.repeatOf ?? '',
+  ...(hasOwnLyrics(sec) ? { lyrics: sec.lyrics } : {}),
+})
 
 function canonicalSection(sec: Section, bars: Bar[]) {
   return {

@@ -236,12 +236,12 @@ export function SongSheet({
       {lyrics.length > 0 && (
         <>
           <h3 className="part">Lyrics</h3>
-          {lyrics.map(({ sec, repeat, firstName }) =>
-            repeat ? (
+          {lyrics.map(({ sec, lyricsRepeat, lyricsFirstName }) =>
+            lyricsRepeat ? (
               <section className="sec repeat" key={sec.id}>
                 <h4>
                   {sec.name}{' '}
-                  <span className="repeat-of">{sec.name === firstName ? '(repeat)' : `(repeat of ${firstName})`}</span>
+                  <span className="repeat-of">{sec.name === lyricsFirstName ? '(repeat)' : `(repeat of ${lyricsFirstName})`}</span>
                 </h4>
               </section>
             ) : (

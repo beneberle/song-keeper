@@ -7,11 +7,13 @@ import { changeTime, migrateSong } from './migrate.ts'
 import {
   arrangement,
   expandRepeats,
+  hasOwnLyrics,
   normalizeRepeats,
   originalOf,
   repeatSectionIn,
   repeatsOf,
   resolveSection,
+  setRepeatLyrics,
   unlinkSection,
 } from './repeats.ts'
 import { newSong } from './songs.ts'
@@ -198,13 +200,101 @@ describe('normalizeRepeats (on read)', () => {
     expect(s.sections[1].lyrics).toBe('b')
   })
 
-  it('drops any content stored on a repeat', () => {
+  it('drops any bars stored on a repeat but keeps its own lyrics', () => {
     const s = migrateSong(raw([plain('a'), { ...plain('b'), repeatOf: 'a' }]))
-    expect(s.sections[1]).toMatchObject({ repeatOf: 'a', lyrics: '' })
+    expect(s.sections[1]).toMatchObject({ repeatOf: 'a', lyrics: 'b' })
+    expect(s.sections[1].bars[0].cells.every((c) => !c)).toBe(true)
+  })
+
+  it('treats blank lyrics on a repeat as none', () => {
+    const s = migrateSong(raw([plain('a'), { id: 'b', name: 'b', repeatOf: 'a', lyrics: '  \n' }]))
+    expect(s.sections[1].lyrics).toBe('')
   })
 
   it('is a no-op for sections without repeats', () => {
     const list = song().sections.slice(0, 3)
     expect(normalizeRepeats(list, '4/4')).toEqual(list)
+  })
+})
+
+describe('a repeat with its own lyrics', () => {
+  /** Verse 1, Chorus, then Verse 2 as a repeat of Verse 1 with new words. */
+  const verses = (): Song => {
+    const s: Song = {
+      ...newSong(1, 'song'),
+      sections: [sec('v1', 'Verse 1', ['G', 'C'], '[G]One [C]two'), sec('c', 'Chorus', ['D', 'G'], '[D]Sing [G]out')],
+    }
+    const r = repeatSectionIn(s, 'v1', 'v2')
+    return updateSection(r, 'v2', (x) => setRepeatLyrics({ ...x, name: 'Verse 2' }, 'Three four'))
+  }
+
+  it('plays the original bars with its own lyrics, and follows chord edits', () => {
+    let s = verses()
+    const v2 = s.sections[2]
+    expect(hasOwnLyrics(v2)).toBe(true)
+    expect(resolveSection(s, v2)).toMatchObject({ id: 'v2', name: 'Verse 2', lyrics: 'Three four' })
+    s = updateSection(s, 'v1', (x) => ({ ...x, bars: barsFrom(['Em', 'C'], 8), lyrics: 'changed' }))
+    const resolved = resolveSection(s, s.sections[2])
+    expect(resolved.bars[0].cells[0]).toBe('Em')
+    expect(resolved.lyrics).toBe('Three four')
+  })
+
+  it('clearing its lyrics sings the original\'s again', () => {
+    const s = updateSection(verses(), 'v2', (x) => setRepeatLyrics(x, ''))
+    expect(hasOwnLyrics(s.sections[2])).toBe(false)
+    expect(resolveSection(s, s.sections[2]).lyrics).toBe('[G]One [C]two')
+  })
+
+  it('setRepeatLyrics leaves ordinary sections alone', () => {
+    const s = verses()
+    expect(setRepeatLyrics(s.sections[0], 'x')).toBe(s.sections[0])
+  })
+
+  it('arrangement marks the chords as repeated but the lyrics as new', () => {
+    expect(arrangement(verses()).map((o) => [o.sec.id, o.repeat, o.lyricsRepeat, o.lyricsFirstName])).toEqual([
+      ['v1', false, false, 'Verse 1'],
+      ['c', false, false, 'Chorus'],
+      ['v2', true, false, 'Verse 2'],
+    ])
+  })
+
+  it('arrangement still marks a plain repeat\'s lyrics as heard', () => {
+    const s = repeatSectionIn(verses(), 'v1', 'v3')
+    expect(arrangement(s).at(-1)).toMatchObject({ repeat: true, lyricsRepeat: true, lyricsFirstName: 'Verse 1' })
+  })
+
+  it('chords used include chords written only in its lyrics', () => {
+    const s = updateSection(verses(), 'v2', (x) => setRepeatLyrics(x, '[Am]Three four'))
+    expect(songChords(s, 0).map((c) => c.name)).toContain('Am')
+  })
+
+  it('ChordPro and the printable page write its own lyrics', () => {
+    const s = verses()
+    expect(expandRepeats(s).sections[2].lyrics).toBe('Three four')
+    const cho = toChordPro(s)
+    expect(cho).toContain('Three four')
+    expect(cho.match(/\[G\]One \[C\]two/g)).toHaveLength(1)
+  })
+
+  it('unlinking keeps its own lyrics with a copy of the bars', () => {
+    const s = unlinkSection(verses(), 'v2')
+    expect(s.sections[2].repeatOf).toBeUndefined()
+    expect(s.sections[2]).toMatchObject({ lyrics: 'Three four', bars: s.sections[0].bars })
+  })
+
+  it('deleting the original: the heir keeps its own lyrics, and other repeats keep the original\'s', () => {
+    let s = repeatSectionIn(verses(), 'v1', 'v3')
+    s = deleteSection(s, 'v1')
+    expect(ids(s)).toEqual(['c', 'v2', 'v3'])
+    expect(s.sections[1]).toMatchObject({ id: 'v2', lyrics: 'Three four' })
+    expect(s.sections[1].bars[0].cells[0]).toBe('G')
+    expect(s.sections[2]).toMatchObject({ repeatOf: 'v2', lyrics: '[G]One [C]two' })
+  })
+
+  it('song files write its lyrics after repeatOf and read back unchanged', () => {
+    const s = verses()
+    const text = serializeSong(s)
+    expect(text).toContain(`    {\n      "id": "v2",\n      "name": "Verse 2",\n      "repeatOf": "v1",\n      "lyrics": "Three four"\n    }`)
+    expect(parseSong(text)).toEqual(s)
   })
 })

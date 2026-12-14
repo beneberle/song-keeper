@@ -21,6 +21,7 @@ export function ChordDock({
   cursor,
   onPick,
   onBars,
+  barsLocked = false,
   notify,
 }: {
   song: Song
@@ -29,6 +30,8 @@ export function ChordDock({
   cursor: Cursor | null
   onPick: (chord: string) => void
   onBars: () => void
+  /** The section's bars are a repeat's, edited only in its original: offer lyrics only. */
+  barsLocked?: boolean
   notify: (msg: string) => void
 }) {
   const [more, setMore] = useState(false)
@@ -64,7 +67,7 @@ export function ChordDock({
         <span className="grow small" aria-live="polite">
           {where}
         </span>
-        {lyrics && (
+        {lyrics && !barsLocked && (
           <button type="button" className="btn sm ghost" onClick={onBars}>
             Place in bars instead
           </button>

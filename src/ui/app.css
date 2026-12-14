@@ -1061,6 +1061,12 @@ button.chip.pill {
 .repeat-note {
   margin: 0 0 8px;
 }
+.repeat-prog {
+  margin: 0 0 10px;
+  font: 0.85rem var(--mono);
+  color: var(--chord);
+  overflow-wrap: anywhere;
+}
 .secbody .lyrics {
   color: var(--muted);
   margin-bottom: 10px;

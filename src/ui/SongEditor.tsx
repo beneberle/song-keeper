@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { placeChord, TIME_SIGS, type Cursor } from '../model/bars.ts'
 import { addSection, cleanYear, copySectionIn, deleteSection, moveSection, updateSection } from '../model/edit.ts'
 import { changeTime } from '../model/migrate.ts'
-import { originalOf, repeatSectionIn, repeatsOf, unlinkSection } from '../model/repeats.ts'
+import { originalOf, repeatSectionIn, repeatsOf, resolveSection, unlinkSection } from '../model/repeats.ts'
 import { SECTION_PRESETS, uid } from '../model/songs.ts'
 import type { Instrument, Mode, Section, Song, TimeSig, Voicings } from '../model/types.ts'
 import { ROOTS } from '../theory/chords.ts'
@@ -64,7 +64,9 @@ export function SongEditor({
   })
 
   const openSec = song.sections.find((s) => s.id === openId)
-  const dockSec = openSec && !openSec.repeatOf ? openSec : null
+  // A repeat's bars belong to its original, so the dock serves a repeat only while its own lyrics have focus,
+  // offering the chords it plays.
+  const dockSec = !openSec ? null : !openSec.repeatOf ? openSec : target === 'lyrics' ? resolveSection(song, openSec) : null
 
   const pick = (chord: string) => {
     if (!dockSec) return
@@ -72,6 +74,7 @@ export function SongEditor({
       insertLyric.current(chord)
       return
     }
+    if (openSec?.repeatOf) return
     // `onEdit` runs its function at once on the latest song, so the new cursor can be read back.
     let next: Cursor | null | undefined
     onEdit((s) =>
@@ -290,6 +293,7 @@ export function SongEditor({
           cursor={cursor}
           onPick={pick}
           onBars={() => setTarget('bars')}
+          barsLocked={!!openSec?.repeatOf}
           notify={notify}
         />
       )}

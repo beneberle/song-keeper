@@ -42,13 +42,13 @@ function section(id: string, name: string, bars: Bar[], lyrics: string, extra: P
   return { id, name, bars, lyrics, pattern: 'arpeggio', tab: { guitar: null, ukulele: null }, ...extra }
 }
 
-/** A repeat of section `of`, with the empty placeholder body repeats carry in memory. */
-const repeat = (id: string, name: string, of: string, time: TimeSig): Section => ({
+/** A repeat of section `of`, with the empty placeholder body repeats carry in memory, and its own lyrics if given. */
+const repeat = (id: string, name: string, of: string, time: TimeSig, lyrics = ''): Section => ({
   id,
   name,
   repeatOf: of,
   bars: [newBar(slotsOf(time))],
-  lyrics: '',
+  lyrics,
   pattern: 'arpeggio',
   tab: { guitar: null, ukulele: null },
 })
@@ -264,7 +264,7 @@ export function fixtureSongs(): Song[] {
       ],
     }),
 
-    // Country with a repeat, a minor seventh (Am7) and a dim chord.
+    // Country with repeats (a second verse with its own lyrics), a minor seventh (Am7) and a dim chord.
     song(8, {
       id: 'fixture-two-lane-boots',
       title: 'Two-Lane Boots',
@@ -274,9 +274,9 @@ export function fixtureSongs(): Song[] {
       tags: ['Country'],
       favorite: true,
       sections: [
-        section('verse', 'Verse', wholes('4/4', 'C', 'Am7', 'F', 'G'), '[C]Dusty boots by the [Am7]kitchen door\n[F]Same old song on the [G]radio floor'),
+        section('verse', 'Verse 1', wholes('4/4', 'C', 'Am7', 'F', 'G'), '[C]Dusty boots by the [Am7]kitchen door\n[F]Same old song on the [G]radio floor'),
         section('chorus', 'Chorus', [bar('4/4', 'half', 'F', 'C'), bar('4/4', 'half', 'G', 'C#dim'), ...wholes('4/4', 'Dm', 'G7', 'C')], '[F]Two-lane [C]road, [G]take me [C#dim]home\n[Dm]Never been [G7]one to [C]roam'),
-        section('verse-2', 'Verse 2', wholes('4/4', 'C', 'Am7', 'F', 'G'), '[C]Fence line leaning [Am7]toward the west\n[F]Sunday morning [G]wearing my best'),
+        repeat('verse-2', 'Verse 2', 'verse', '4/4', '[C]Fence line leaning [Am7]toward the west\n[F]Sunday morning [G]wearing my best'),
         repeat('chorus-2', 'Chorus', 'chorus', '4/4'),
       ],
     }),
