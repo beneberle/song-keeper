@@ -59,20 +59,31 @@ describe('sampleSong', () => {
 
 describe('groupByTag', () => {
   const untagged = migrateSong({ id: 'd', title: 'Drift', tags: [] })
-  const all = filterSongs([...songs, untagged], { query: '', tag: '', favoritesOnly: false })
+  const older = migrateSong({ id: 'e', title: 'Zephyr', year: '1962', tags: ['folk'] })
+  const all = filterSongs([...songs, untagged, older], { query: '', tag: '', favoritesOnly: false })
   const shape = (tag = '') => groupByTag(all, tag).map((g) => [g.tag, g.songs.map((s) => s.title)])
 
   it('lists each tag in order, songs under every tag they carry, untagged last', () => {
     expect(shape()).toEqual([
       ['easy', ['Morning Light', 'Apple']],
-      ['folk', ['Apple', 'Blue Road']],
+      ['folk', ['Zephyr', 'Blue Road', 'Apple']],
       ['sample', ['Morning Light']],
       [UNTAGGED, ['Drift']],
     ])
   })
 
   it('shows only the chosen tag when one is selected', () => {
-    expect(shape('folk')).toEqual([['folk', ['Apple', 'Blue Road']]])
+    expect(shape('folk')).toEqual([['folk', ['Zephyr', 'Blue Road', 'Apple']]])
+  })
+
+  it('orders each group by year, oldest first, songs without a year last', () => {
+    // Zephyr 1962 before Blue Road 1999, though the input puts titles first.
+    expect(shape('folk')[0][1]).toEqual(['Zephyr', 'Blue Road', 'Apple'])
+  })
+
+  it('keeps favorites at the top of each group, in year order among themselves', () => {
+    const fav = migrateSong({ id: 'f', title: 'Late Favorite', year: '2020', favorite: true, tags: ['folk'] })
+    expect(groupByTag([...all, fav], 'folk')[0].songs.map((s) => s.title)).toEqual(['Late Favorite', 'Zephyr', 'Blue Road', 'Apple'])
   })
 
   it('drops the untagged group when every song has a tag', () => {

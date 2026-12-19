@@ -44,13 +44,21 @@ export interface TagGroup {
   songs: Song[]
 }
 
+/** Favorites first, then oldest first; songs without a year after the dated ones; same year by title. */
+export const byYear = (a: Song, b: Song): number =>
+  Number(b.favorite) - Number(a.favorite) ||
+  Number(!a.year) - Number(!b.year) ||
+  a.year.localeCompare(b.year) ||
+  a.title.localeCompare(b.title)
+
 /**
  * Songs grouped under each tag, tags sorted, then the untagged songs under UNTAGGED. A song with several tags
- * is listed under each. Order within a group is the input order. With `only`, just that tag's group.
+ * is listed under each. Each group has favorites first, then year order (`byYear`). With `only`, just that tag's group.
  */
 export function groupByTag(songs: readonly Song[], only = ''): TagGroup[] {
   const tags = only ? [only] : allTags(songs)
-  const groups = tags.map((tag) => ({ tag, songs: songs.filter((s) => s.tags.includes(tag)) }))
-  if (!only) groups.push({ tag: UNTAGGED, songs: songs.filter((s) => s.tags.length === 0) })
+  const pick = (keep: (s: Song) => boolean) => songs.filter(keep).sort(byYear)
+  const groups = tags.map((tag) => ({ tag, songs: pick((s) => s.tags.includes(tag)) }))
+  if (!only) groups.push({ tag: UNTAGGED, songs: pick((s) => s.tags.length === 0) })
   return groups.filter((g) => g.songs.length > 0)
 }
