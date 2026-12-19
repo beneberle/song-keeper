@@ -445,16 +445,17 @@ h1.page {
   margin: 10px 0 6px;
 }
 /* Songs are grouped under a quiet heading per tag; a song with several tags shows in each group. */
+/* The heading reads as a small tracked capital label in the accent colour, so it never looks like a title. */
 .taggroup {
-  margin-top: 18px;
+  margin-top: 26px;
 }
 .taghead {
-  font-size: 1.05rem;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  color: var(--muted);
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--line);
+  font: 700 0.86rem/1.2 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  padding-bottom: 7px;
+  border-bottom: 1.5px solid var(--accent);
 }
 /* Songs read as a plain typeset list: no boxes, just title, a quiet meta line and space between. */
 .songlist {
@@ -480,9 +481,8 @@ h1.page {
   border-radius: 6px;
 }
 .songrow h3 {
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.015em;
+  font: 400 1.04rem/1.25 var(--display);
+  letter-spacing: 0.005em;
   overflow-wrap: anywhere;
   transition: color 0.15s;
 }
