@@ -87,9 +87,9 @@ export function SectionEditor({
   const ownLyrics = hasOwnLyrics(sec)
   const originalName = original.name || 'untitled'
   const meta = sec.repeatOf
-    ? `repeat of ${originalName}` + (ownLyrics ? ', own lyrics' : '')
+    ? `repeat of ${originalName}` + (ownLyrics ? ', modified lyrics' : '')
     : plural(sec.bars.length, 'bar') + (lines ? ' · ' + plural(lines, 'line') : '')
-  // A repeat shows a lyrics box once it has lyrics of its own or the user starts writing some.
+  // A repeat shows a lyrics box once it has modified lyrics or the user starts modifying them.
   const [writing, setWriting] = useState(false)
   useEffect(() => {
     if (!open) setWriting(false)
@@ -171,15 +171,15 @@ export function SectionEditor({
       {open && sec.repeatOf && (
         <div className="secbody" id={bodyId}>
           <p className="repeat-note">
-            Repeat of <b>{originalName}</b>. It plays the same bars and tab, and follows any change to them.
-            {lyricsOpen ? ' It sings its own lyrics.' : ` It sings the ${originalName} lyrics too, unless you give it its own.`}
+            Repeat of <b>{originalName}</b>. Same bars and tab.
+            {lyricsOpen ? ' Modified lyrics.' : ` Same ${originalName} lyrics, unless you modify them.`}
           </p>
           {/[^–| ]/.test(prog) && <p className="repeat-prog">↻ {prog}</p>}
           {lyricsOpen ? (
             <LyricsField
               sec={sec}
-              label="Its own lyrics"
-              placeholder={`New words to the ${originalName} chords. Add [G]chords in brackets, or pick them from the chord bar below. Leave empty to sing the ${originalName} lyrics.`}
+              label="Modified lyrics"
+              placeholder={`Words to the ${originalName} chords. Add [G]chords in brackets, or pick them from the chord bar below. Leave empty to sing the standard ${originalName} lyrics.`}
               active={lyricsTarget}
               onFocus={onLyricsFocus}
               insertRef={insertRef}
@@ -200,18 +200,20 @@ export function SectionEditor({
                   setCursor(null)
                 }}
               >
-                Sing the {originalName} lyrics
+                Standard lyrics
               </button>
             ) : (
               <button
                 type="button"
                 className="btn sm"
                 onClick={() => {
+                  // Start from the original's lyrics, to change only what differs.
+                  edit((s) => setRepeatLyrics(s, original.lyrics))
                   setWriting(true)
                   requestAnimationFrame(() => document.getElementById('lyr-' + sec.id)?.focus())
                 }}
               >
-                Write its own lyrics
+                Modify lyrics
               </button>
             )}
             <button type="button" className="btn sm" onClick={actions.editOriginal}>
